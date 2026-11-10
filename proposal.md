@@ -28,7 +28,7 @@ Before each move, MCTS samples plausible worlds consistent with the rover’s ob
 
 ## Dataset
 
-We will generate two-dimensional grid maps, each with a starting cell and multiple hidden science samples. Each sample is worth one point and is collected automatically when the rover enters its cell. The camera reports nearby cells accurately, and the terrain stays fixed during each trial. An attempted move costs one energy unit, including a move blocked by a rock. Entering a sand trap deducts a fixed score penalty. Each MCTS simulation draws a configurable fraction of an energy unit from the same battery.
+We will generate two-dimensional grid maps, each with a starting cell and multiple hidden science samples. Each sample is worth ten points and is collected automatically when the rover enters its cell. The camera reports nearby cells accurately, and the terrain stays fixed during each trial. An attempted move costs one energy unit, including a move blocked by a rock. Entering a sand trap deducts a fixed score penalty. Each MCTS simulation draws a configurable fraction of an energy unit from the same battery.
 
 We will use four map families: open plains, canyons, targets guarded by crater terrain, and layouts with decoy sand rings. We will also test scattered and clustered samples with the same total sample count when comparing those placement conditions. The starting battery is the number of traversable cells multiplied by a budget factor. A smaller factor gives the rover less energy relative to map size.
 
