@@ -1,4 +1,4 @@
-"""Belief checks. Run with: python -m unittest -v test_belief"""
+"""Belief checks. Run with: python -m unittest -v tests.test_belief"""
 
 import unittest
 from copy import deepcopy

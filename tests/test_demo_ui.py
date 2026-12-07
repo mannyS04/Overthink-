@@ -1,6 +1,6 @@
 """Tk smoke checks with a small deterministic autonomous session.
 
-Run with: python -m unittest -v test_demo_ui
+Run with: python -m unittest -v tests.test_demo_ui
 Tests skip if Tk cannot open a display.
 """
 

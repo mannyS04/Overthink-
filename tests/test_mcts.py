@@ -1,4 +1,4 @@
-"""Focused search checks. Run with: python -m unittest -v test_mcts"""
+"""Focused search checks. Run with: python -m unittest -v tests.test_mcts"""
 
 from copy import deepcopy
 import math

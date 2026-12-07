@@ -142,7 +142,6 @@ with an approximate belief/world model and no claim of optimality.
 
 ```text
 python -m unittest discover -v
-python test_gridworld.py
 ```
 
 The tests cover belief updates, count-preserving sampling, observation-only

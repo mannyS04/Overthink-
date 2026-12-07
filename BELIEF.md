@@ -74,8 +74,8 @@ complete autonomous comparison demo and its model assumptions.
 The tracker and tests use only the Python standard library (Python 3.10+).
 
 ```text
-python -m unittest -v test_belief
-python test_gridworld.py
+python -m unittest -v tests.test_belief
+python -m unittest -v tests.test_gridworld
 ```
 
 Tests cover flat probabilities, discovery versus collection, repeated
