@@ -3,8 +3,8 @@
   python3 table_experiment.py check    small check with timing
   python3 table_experiment.py collect  night 1: random tables on practice maps
   python3 table_experiment.py build    make the table from night 1
-  python3 table_experiment.py test     night 2: the finished table on the test maps
-  python3 table_experiment.py report   results of night 2
+  python3 table_experiment.py test     the finished table on the test maps (test 1: a second planner seed)
+  python3 table_experiment.py report   results of the test
 
 Night 1: every mission gets a random table, which says think (MCTS 200) or act
 (greedy) for each of the 9 situations, and follows it for the whole mission. The
@@ -43,7 +43,7 @@ def work(job):
         table = dict(zip(BOXES, job["table"]))
         think = lambda facts: table[box(facts)] == "1"
     else:
-        rng = random.Random(f"{job['family']} {job['seed']} {job['price']}")
+        rng = random.Random(f"{job['family']} {job['seed']} {job['price']} {job['planner_seed']}")
         think = lambda facts: rng.random() < job["table"]
     row = run_mission(job, think)
     row["log"] = [[BOXES.index(box(s)), s["time_left"], s["sims"], s["greedy"], s["action"], s["top"]]
@@ -51,10 +51,10 @@ def work(job):
     return {key: value for key, value in row.items() if key not in job}
 
 
-def mission(rover, family, seed, price, table):
+def mission(rover, family, seed, price, table, planner_seed=0):
     # Only the rover that thinks at every step imagines paying at every later step.
     return dict(rover=rover, family=family, seed=seed, price=price, table=table, sims=SIMS,
-                planner_seed=0, margin=MARGIN, charge_future=rover == "always")
+                planner_seed=planner_seed, margin=MARGIN, charge_future=rover == "always")
 
 
 def collect_jobs(seeds):
@@ -112,30 +112,36 @@ def build(path=COLLECT):
 
 def save_table():
     rows, tables = build()
+    if len(rows) < len(collect_jobs(PRACTICE_SEEDS)):
+        raise SystemExit("night 1 is not finished, so no table was saved")
     Path(TABLE).write_text(json.dumps(tables, indent=2))
 
 
-def run_test():
+def run_test(planner_seed=0):
     tables = json.loads(Path(TABLE).read_text())
     maps = [(f, s) for s in TEST_SEEDS for f in FAMILIES]
-    run_all([mission(rover, f, s, price, table) for f, s in maps for price in PRICES
+    run_all([mission(rover, f, s, price, table, planner_seed) for f, s in maps for price in PRICES
              for rover, table in (("greedy", "0" * 9), ("always", "1" * 9), ("table", tables[str(price)]))],
             work, TEST)
     # Shuffle test: think as often as the table rover did, but at random moments.
-    for_rate = [r for r in load(TEST) if r["job"]["rover"] == "table"]
+    for_rate = [r for r in load(TEST) if r["job"]["rover"] == "table"
+                and r["job"]["planner_seed"] == planner_seed]
     jobs = []
     for price in PRICES:
         steps = [s for r in for_rate if r["job"]["price"] == price for s in r["log"]]
         rate = round(sum(s[2] > 0 for s in steps) / len(steps), 4)
-        jobs += [mission("shuffled", f, s, price, rate) for f, s in maps]
+        jobs += [mission("shuffled", f, s, price, float(rate), planner_seed) for f, s in maps]
     run_all(jobs, work, TEST)
 
 
 def report(path=TEST):
     rows = load(path)
     for price in PRICES:
-        score = {(r["job"]["rover"], r["job"]["family"], r["job"]["seed"]): r["score"]
-                 for r in rows if r["job"]["price"] == price}
+        runs = {}                       # average the planner seeds on each map first
+        for r in rows:
+            if r["job"]["price"] == price:
+                runs.setdefault((r["job"]["rover"], r["job"]["family"], r["job"]["seed"]), []).append(r["score"])
+        score = {key: st.mean(values) for key, values in runs.items()}
         print(f"\nprice {price}")
         for rover in ("greedy", "always", "table", "shuffled"):
             line = []
@@ -167,5 +173,7 @@ if __name__ == "__main__":
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     if command == "collect":
         run_all(collect_jobs(PRACTICE_SEEDS), work, COLLECT)
+    elif command == "test":
+        run_test(int(sys.argv[2]) if len(sys.argv) > 2 else 0)
     else:
-        {"check": check, "build": save_table, "test": run_test, "report": report}[command]()
+        {"check": check, "build": save_table, "report": report}[command]()
