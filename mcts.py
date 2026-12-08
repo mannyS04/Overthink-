@@ -34,6 +34,7 @@ class Decision:
 class _ActionNode:
     visits: int = 0
     total: float = 0.0
+    squares: float = 0.0
     observations: dict = field(default_factory=dict)
 
     @property
@@ -55,12 +56,17 @@ class MCTSPlanner:
     chosen action. One unit of movement energy is reserved when setting the
     simulation count. A seeded planner is repeatable across the same sequence
     of observations; its private RNG continues across successive decisions.
+
+    charge_future: whether imagined later steps also pay for planning. The real
+    battery is always charged by the caller, whatever this is set to.
+    switch_margin: None picks the best average. A number keeps greedy's move
+    unless another move leads it by more than that many standard errors.
     """
 
     def __init__(self, simulations=50, sim_price=0.01, max_depth=20, seed=0,
                  actions=tuple(MOVES), wall_density=0.12, hazard_density=0.05,
                  sensor_radius=1, reward=10.0, hazard_penalty=2.0,
-                 exploration=None):
+                 exploration=None, charge_future=True, switch_margin=None):
         if type(simulations) is not int or simulations < 0:
             raise ValueError("simulations must be a nonnegative integer")
         if type(max_depth) is not int or max_depth <= 0:
@@ -80,6 +86,11 @@ class MCTSPlanner:
         if not math.isfinite(exploration) or exploration < 0:
             raise ValueError("exploration must be finite and nonnegative")
 
+        if switch_margin is not None and (not math.isfinite(switch_margin) or switch_margin < 0):
+            raise ValueError("switch_margin must be None or finite and nonnegative")
+
+        self.charge_future = bool(charge_future)
+        self.switch_margin = switch_margin
         self.simulations = simulations
         self.sim_price = float(sim_price)
         self.max_depth = max_depth
@@ -157,7 +168,7 @@ class MCTSPlanner:
 
     def _future_planning(self, env, belief):
         """Budget future replanning in this hypothetical world, without searching."""
-        count = self.affordable_simulations(env.time_left)
+        count = self.affordable_simulations(env.time_left) if self.charge_future else 0
         if count:
             env.charge_thinking(count)
         belief.time_left = env.time_left
@@ -200,6 +211,7 @@ class MCTSPlanner:
             value += self._simulate(env, belief, branch.observations[key], depth + 1, path)
         branch.visits += 1
         branch.total += value
+        branch.squares += value * value
         return value
 
     def _rollout(self, env, belief, depth, path):
@@ -228,6 +240,25 @@ class MCTSPlanner:
         if not visited:
             return greedy_action(belief, actions=self.actions)
         preferred = greedy_action(belief, actions=self.actions)
-        return max(visited, key=lambda action: (root.actions[action].value,
+        best = max(visited, key=lambda action: (root.actions[action].value,
                                                root.actions[action].visits,
                                                action == preferred))
+        if self.switch_margin is None or preferred not in visited or best == preferred:
+            return best
+        return best if self._clearly_better(root, best, preferred) else preferred
+
+    def _clearly_better(self, root, best, preferred):
+        """Is best ahead of preferred by more than switch_margin standard errors?
+
+        The spread is pooled over all first moves, because one move alone often
+        has too few simulations to show its own spread.
+        """
+        tried = [branch for branch in root.actions.values() if branch.visits]
+        spare = sum(branch.visits for branch in tried) - len(tried)
+        if spare <= 0:
+            return False
+        spread = sum(max(0.0, branch.squares - branch.total ** 2 / branch.visits)
+                     for branch in tried) / spare
+        a, b = root.actions[best], root.actions[preferred]
+        error = math.sqrt(spread * (1 / a.visits + 1 / b.visits))
+        return a.value - b.value > self.switch_margin * error
