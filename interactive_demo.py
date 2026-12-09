@@ -1,6 +1,7 @@
-"""Step two real rover missions side by side on a development map."""
+"""Compare development missions or replay the archived held-out evaluation."""
 import argparse
 from decimal import Decimal
+import gzip
 import json
 from pathlib import Path
 import tkinter as tk
@@ -14,7 +15,11 @@ from simulation import Mission
 FROZEN = json.loads((Path(__file__).parent / "calibration/frozen_settings.json").read_text())
 PRICES = ("0", "0.005", "0.010", "0.025")
 POLICIES = ("fixed-200", "adaptive")
+REPLAY_POLICIES = ("greedy", "fixed-20", "fixed-60", "fixed-200", "adaptive", "flat-belief", "posterior-mean")
+ARCHIVE = Path(__file__).parent / "results/week3"
+DEVELOPMENT, HELD_OUT = "Development", "Held-out replay"
 STOPS = {"cap": "Rollout cap reached", "threshold": "Batch VOI at or below threshold",
+         "greedy": "Greedy waypoint selection",
          "reachable_sample": "Driving to a known sample", "sole_candidate": "Only one reachable frontier",
          "unaffordable": "Next batch would use the move reserve"}
 
@@ -26,8 +31,9 @@ TERRAIN = {Terrain.ROCKY: ("#48454a", "#a19398"), Terrain.CRATER: ("#534239", "#
 
 
 class RoverRun:
-    def __init__(self, mission):
+    def __init__(self, mission, episode=None):
         self.mission = mission
+        self.episode = episode
         self.route = [mission.position]
         self.active = None
         self.steps = iter(())
@@ -56,16 +62,44 @@ class RoverRun:
         choices = candidates(mission.position, mission.battery, mission.belief, mission.collected)
         if mission.battery < 1 or not choices:
             self.phase = "battery exhausted" if mission.battery < 1 else "no reachable candidates"
+            if self.episode is not None:
+                self.verify_finish()
             self.finished = True
             return
         self.trace = []
         self.frontiers = [w.cell for w in choices if not w.sample]
         self.posterior = self.rates()
         self.start_moves = mission.moves
-        self.active, self.record = mission.choose_waypoint(choices, batch_trace=self.trace)
+        if self.episode is None:
+            self.active, self.record = mission.choose_waypoint(choices, batch_trace=self.trace)
+        else:
+            self.active, self.record = self.archived_waypoint(choices)
         self.decisions += 1
         self.steps = mission.drive_steps(self.active)
         self.phase = "Waypoint selected"
+
+    def archived_waypoint(self, choices):
+        m = self.mission
+        log = self.episode["decision_log"]
+        if self.decisions >= len(log):
+            raise ValueError("The archived mission ended before the reconstructed replay.")
+        record = log[self.decisions]
+        waypoint = next((w for w in choices if w.cell == tuple(record["waypoint"])), None)
+        if (waypoint is None or m.position != tuple(record["position"])
+                or m.battery != Decimal(str(record["battery_before"]))
+                or len(choices) != record["candidate_count"]):
+            raise ValueError(f"Replay differs from the archive at decision {self.decisions + 1}.")
+        m.charge_planning(record["simulations_bought"] * m.planner.price)
+        return waypoint, record
+
+    def verify_finish(self):
+        m = self.mission
+        actual = dict(score=m.score, driving_battery=m.moves, planning_battery=float(m.planning_battery),
+                      battery=float(m.battery), samples=len(m.collected), hazard_entries=m.hazard_entries,
+                      observed=len(m.belief.observed), decisions=self.decisions, termination=self.phase)
+        fields = [k for k, value in actual.items() if self.episode[k] != value]
+        if fields or self.decisions != len(self.episode["decision_log"]):
+            raise ValueError(f"Final replay differs from the archive ({', '.join(fields) or 'decision log'}).")
 
 
 def new_runs(map_seed, planner_seed, price):
@@ -78,6 +112,43 @@ def new_runs(map_seed, planner_seed, price):
     return [RoverRun(fixed), RoverRun(fixed.fork(planners[1]))]
 
 
+class ReplayArchive:
+    def __init__(self, directory):
+        self.directory = directory
+        self.summary = json.loads((directory / "summary.json").read_text(encoding="utf8"))
+        self.map_seeds = self.summary["map_seeds"]
+        self.planner_seeds = self.summary["frozen"]["planner_seeds"]
+
+    def runs(self, map_seed, planner_seed, price):
+        if map_seed not in self.map_seeds or planner_seed not in self.planner_seeds:
+            raise ValueError("Select a map and planner seed recorded in the archive.")
+        label = next((p for p in self.summary["prices"] if Decimal(p) == price), None)
+        if label is None:
+            raise ValueError("Select a planning price recorded in the archive.")
+        path = self.directory / self.summary["block_directory"] / f"map-{map_seed}.json.gz"
+        with gzip.open(path, "rt", encoding="utf8") as stream:
+            episodes = [e for e in json.load(stream)["episodes"]
+                        if e["planner_seed"] == planner_seed and e["price"] == label]
+        by_policy = {e["policy"]: e for e in episodes}
+        if len(episodes) != len(REPLAY_POLICIES) or set(by_policy) != set(REPLAY_POLICIES):
+            raise ValueError("The archive must contain one episode for each of the seven policies.")
+        frozen = self.summary["frozen"]
+        fixed = f"fixed-{frozen['fixed_budget_by_price'][label]}"
+        names = ["Greedy", "Fixed-20", "Fixed-60", "Fixed-200", f"Adaptive (λ = {frozen['adaptive_lambda']:g})",
+                 f"Flat Belief ({fixed.title()})", f"Posterior Mean ({fixed.title()})"]
+        runs = []
+        for policy in REPLAY_POLICIES:
+            episode = by_policy[policy]
+            if episode["map_seed"] != map_seed:
+                raise ValueError("The archived episode belongs to a different map.")
+            flat = policy == "flat-belief"
+            posterior = policy == "posterior-mean"
+            planner = Planner(fixed if flat or posterior else policy, price, planner_seed,
+                              frozen["adaptive_lambda"], flat_belief=flat, posterior_mean=posterior)
+            runs.append(RoverRun(Mission(generate_map(map_seed), planner), episode))
+        return names, runs
+
+
 def coord(cell):
     return f"({cell[0]},{cell[1]})"
 
@@ -88,16 +159,20 @@ def label(parent, text="", *, size=10, color=INK, bold=False, bg=PANEL, **kw):
 
 
 class RoverPanel(tk.Frame):
-    def __init__(self, parent, title, accent):
+    def __init__(self, parent, title, accent, *, select=None):
         super().__init__(parent, bg=PANEL, padx=12, pady=10)
         self.accent = accent
+        self.compact = select is not None
         self.run = None
         self.displayed_trace = None
         header = tk.Frame(self, bg=PANEL)
         header.pack(fill="x")
-        label(header, title, size=16, color=accent, bold=True).pack(side="left")
+        label(header, title, size=10 if self.compact else 16, color=accent, bold=True).pack(side="left")
+        if self.compact:
+            ttk.Button(header, text="Inspect", command=select).pack(side="right")
         self.phase = label(header, color=MUTED)
-        self.phase.pack(side="right")
+        if not self.compact:
+            self.phase.pack(side="right")
         self.metrics = label(self, size=11, bold=True)
         self.metrics.pack(fill="x", pady=(5, 0))
         self.battery = label(self)
@@ -106,9 +181,15 @@ class RoverPanel(tk.Frame):
         footer.pack(side="bottom", fill="x")
         middle = tk.Frame(self, bg=PANEL)
         middle.pack(expand=True, fill="both")
-        self.map = tk.Canvas(middle, width=320, height=320, highlightthickness=0, bg=BG)
+        size = 145 if self.compact else 320
+        self.map = tk.Canvas(middle, width=size, height=size, highlightthickness=0, bg=BG)
         self.map.pack(side="left", fill="both", expand=True)
         self.map.bind("<Configure>", lambda event: self.draw_map())
+        if self.compact:
+            self.map.bind("<Button-1>", lambda event: select())
+            self.coverage = label(footer, color=MUTED, size=9)
+            self.coverage.pack(fill="x")
+            return
         sidebar = tk.Frame(middle, bg=PANEL, padx=8)
         sidebar.pack(side="right", fill="y")
         label(sidebar, "Safe-cell rates", color=accent, bold=True).pack(fill="x")
@@ -145,6 +226,13 @@ class RoverPanel(tk.Frame):
     def render(self, run):
         self.run = run
         m = run.mission
+        if self.compact:
+            self.metrics.config(text=f"Score {m.score}  ·  Samples {len(m.collected)}  ·  Hazards {m.hazard_entries}")
+            self.battery.config(text=f"Left {m.battery:g}  ·  Drive {m.moves}  ·  Plan {m.planning_battery:g}")
+            self.coverage.config(text=f"Seen {len(m.belief.observed)}/{SIZE**2}  ·  " +
+                                 (f"Waypoint {coord(run.active.cell)}" if run.active else run.phase))
+            self.draw_map()
+            return
         self.phase.config(text=run.phase)
         self.metrics.config(text=f"Score  {m.score}     Samples  {len(m.collected)}     Hazard entries  {m.hazard_entries}")
         self.battery.config(text=f"Battery  {m.battery:g} left     Driving  {m.moves}     Planning  {m.planning_battery:g}")
@@ -229,13 +317,18 @@ class RoverPanel(tk.Frame):
         c.create_oval(x-d,y-d,x+d,y+d,fill=self.accent,outline=BG,width=2)
 
 class Comparison:
-    def __init__(self, root, map_seed=2, planner_seed=0, price="0.010"):
+    def __init__(self, root, map_seed=2, planner_seed=0, price="0.010", *, mode=DEVELOPMENT):
         self.root = root
         root.title("Rover comparison")
         root.configure(bg=BG)
         root.geometry("1230x700")
         root.minsize(940, 580)
         self.timer = None
+        self.archive = None
+        self.runs = []
+        self.panels = []
+        self.selected = 0
+        self.mode = tk.StringVar(root, mode)
         self.map_seed = tk.StringVar(root, str(map_seed))
         self.seed = tk.StringVar(root, str(planner_seed))
         self.price = tk.StringVar(root, price)
@@ -246,8 +339,12 @@ class Comparison:
         self.status.pack(side="right")
         controls = tk.Frame(root, bg=BG, padx=16)
         controls.pack(fill="x")
+        mode_selector = ttk.Combobox(controls, textvariable=self.mode, values=(DEVELOPMENT, HELD_OUT),
+                                     state="readonly", width=15)
+        mode_selector.pack(side="left", padx=(0, 10))
+        mode_selector.bind("<<ComboboxSelected>>", self.change_mode)
         for name, variable, options, state in (
-                ("Development map", self.map_seed, FROZEN["development_map_seeds"], "readonly"),
+                ("Map", self.map_seed, FROZEN["development_map_seeds"], "readonly"),
                 ("Planner seed", self.seed, FROZEN["planner_seeds"], "normal"),
                 ("Price", self.price, PRICES, "readonly")):
             label(controls, name, bg=BG, color=MUTED).pack(side="left", padx=(0, 4))
@@ -255,26 +352,104 @@ class Comparison:
             selector.pack(side="left", padx=(0, 12))
             selector.bind("<<ComboboxSelected>>", lambda event: self.reset())
             selector.bind("<Return>", lambda event: self.reset())
+            if variable is self.map_seed:
+                self.map_selector = selector
+            elif variable is self.seed:
+                self.seed_selector = selector
         self.reset_button = ttk.Button(controls, text="Reset", command=self.reset)
         self.reset_button.pack(side="right")
         self.step_button = ttk.Button(controls, text="Step", command=self.step)
         self.step_button.pack(side="right", padx=5)
         self.play_button = ttk.Button(controls, text="Play", command=self.toggle)
         self.play_button.pack(side="right")
-        area = tk.Frame(root, bg=BG, padx=10, pady=12)
+        self.area = area = tk.Frame(root, bg=BG, padx=10, pady=12)
         area.pack(fill="both", expand=True)
-        self.panels = []
-        for col, (name, accent) in enumerate(zip(("Fixed-200", f"Adaptive   λ = {FROZEN['adaptive_lambda']:g}"), ACCENTS)):
-            area.columnconfigure(col, weight=1, uniform="policy")
-            panel = RoverPanel(area, name, accent)
-            panel.grid(row=0, column=col, padx=4, sticky="nsew")
-            self.panels.append(panel)
-        area.rowconfigure(0, weight=1)
         label(root, "● Rover     ━ Driven route     ··· Planned route     □ Waypoint     ○ Frontier     ◆ Sample     ◇ Collected     × Hazard"
               "     |     Bright terrain = camera memory     Outline = current camera", bg=BG,
               color=MUTED, size=9, wraplength=920).pack(side="bottom", before=area, pady=(0, 6))
         root.protocol("WM_DELETE_WINDOW", self.close)
+        self.change_mode()
+
+    def fail(self, message):
+        self.pause()
+        self.status.config(text=message)
+        self.step_button.state(["disabled"])
+        self.play_button.state(["disabled"])
+
+    def change_mode(self, event=None):
+        self.pause()
+        replay = self.mode.get() == HELD_OUT
+        if replay and self.archive is None:
+            try:
+                self.archive = ReplayArchive(ARCHIVE)
+            except (OSError, ValueError, KeyError):
+                self.fail("Week 3 replay archive unavailable. See README.md.")
+                return
+        maps = self.archive.map_seeds if replay else FROZEN["development_map_seeds"]
+        seeds = self.archive.planner_seeds if replay else FROZEN["planner_seeds"]
+        self.map_selector.config(values=maps)
+        self.seed_selector.config(values=seeds, state="readonly" if replay else "normal")
+        if self.map_seed.get() not in map(str, maps):
+            self.map_seed.set(str(maps[0] if replay else 2))
+        if replay and self.seed.get() not in map(str, seeds):
+            self.seed.set(str(seeds[0]))
         self.reset()
+
+    def build_panels(self, names, replay):
+        for widget in self.area.winfo_children():
+            widget.destroy()
+        for col in range(4):
+            visible = replay or col < 2
+            self.area.columnconfigure(col, weight=int(visible), uniform="policy" if visible else "")
+        for row in range(2):
+            visible = replay or row == 0
+            self.area.rowconfigure(row, weight=int(visible), uniform="row" if visible else "")
+        self.panels = []
+        self.names = names
+        self.selected = 0
+        for index, name in enumerate(names):
+            select = (lambda i=index: self.inspect(i)) if replay else None
+            panel = RoverPanel(self.area, name, ACCENTS[index % len(ACCENTS)], select=select)
+            panel.grid(row=index // 4, column=index % 4, padx=4, pady=4, sticky="nsew")
+            self.panels.append(panel)
+        if replay:
+            frame = tk.Frame(self.area, bg=PANEL, padx=8, pady=8)
+            frame.grid(row=1, column=3, padx=4, pady=4, sticky="nsew")
+            self.inspector_heading = label(frame, size=10, bold=True)
+            self.inspector_heading.pack(fill="x")
+            self.inspector = tk.Text(frame, width=22, height=10, wrap="word", bg=PANEL, fg=INK,
+                                     relief="flat", font=("Segoe UI", 9), state="disabled")
+            scroll = ttk.Scrollbar(frame, orient="vertical", command=self.inspector.yview)
+            scroll.pack(side="right", fill="y")
+            self.inspector.configure(yscrollcommand=scroll.set)
+            self.inspector.pack(side="left", fill="both", expand=True)
+
+    def inspect(self, index):
+        self.selected = index
+        run = self.runs[index]
+        self.inspector_heading.config(text=self.names[index])
+        rates = "   ".join(f"{kind.value} {rate:.1%}" for kind, rate in run.posterior.items())
+        lines = [f"Camera {len(run.mission.belief.observed)} / {SIZE**2}",
+                 ("Rates at decision" if run.record else "Initial rates") + "\n" + rates]
+        if run.record:
+            record = run.record
+            lines.extend([f"Decision {run.decisions} · Waypoint {coord(record['waypoint'])}",
+                          "Frontiers  " + (" ".join(map(coord, run.frontiers)) or "—"),
+                          f"{record['simulations_bought']} rollouts · {STOPS[record['stop']]}"])
+            if run.episode["policy"] == "adaptive":
+                p = run.mission.planner
+                lines.append(f"Adaptive threshold  {p.threshold * BATCH * p.price:g} points")
+            for key, title in (("first_batch", "First batch"), ("final_estimates", "Final batch")):
+                if record[key]:
+                    lines.append(f"{title}  ·  Visits / mean / variance")
+                    lines.extend(f"{coord(s['cell'])}  {s['visits']} / {s['mean']:.2f} / {s['variance']:.2f}"
+                                 for s in record[key])
+        view = self.inspector.yview()[0]
+        self.inspector.config(state="normal")
+        self.inspector.delete("1.0", "end")
+        self.inspector.insert("end", "\n".join(lines))
+        self.inspector.yview_moveto(view)
+        self.inspector.config(state="disabled")
 
     def pause(self):
         if self.timer is not None:
@@ -286,10 +461,19 @@ class Comparison:
         self.pause()
         try:
             settings = int(self.map_seed.get()), int(self.seed.get()), Decimal(self.price.get())
-            self.runs = new_runs(*settings)
-        except (ValueError, ArithmeticError):
-            self.status.config(text="Choose a development map, an integer planner seed and a listed price.")
+            replay = self.mode.get() == HELD_OUT
+            if replay:
+                if self.archive is None:
+                    self.archive = ReplayArchive(ARCHIVE)
+                names, self.runs = self.archive.runs(*settings)
+            else:
+                names = ["Fixed-200", f"Adaptive   λ = {FROZEN['adaptive_lambda']:g}"]
+                self.runs = new_runs(*settings)
+        except (OSError, ValueError, KeyError, EOFError, ArithmeticError) as exc:
+            self.fail(f"Could not load run. {exc}")
             return
+        if not self.panels or names != self.names:
+            self.build_panels(names, replay)
         self.settings = settings
         self.status.config(text=f"Map {settings[0]}   ·   Planner seed {settings[1]}   ·   Price {settings[2]:g}")
         self.step_button.state(["!disabled"])
@@ -299,10 +483,16 @@ class Comparison:
     def render(self):
         for panel, run in zip(self.panels, self.runs):
             panel.render(run)
+        if len(self.runs) == len(REPLAY_POLICIES):
+            self.inspect(self.selected)
 
     def advance(self):
-        for run in self.runs:
-            run.step()
+        for name, run in zip(self.names, self.runs):
+            try:
+                run.step()
+            except (ValueError, RuntimeError, KeyError) as exc:
+                self.fail(f"{name} · {exc}")
+                return False
         self.render()
         if all(run.finished for run in self.runs):
             self.pause()
@@ -334,12 +524,15 @@ class Comparison:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seed", type=int, choices=FROZEN["development_map_seeds"], default=2)
+    parser.add_argument("--held-out", action="store_true", help="open the archived seven-rover comparison")
+    parser.add_argument("--seed", type=int, help="map seed")
     parser.add_argument("--planner-seed", type=int, default=0)
     parser.add_argument("--price", type=Decimal, choices=[Decimal(p) for p in PRICES], default=Decimal("0.010"))
     args = parser.parse_args()
+    seed = args.seed if args.seed is not None else (100000 if args.held_out else 2)
     root = tk.Tk()
-    Comparison(root, args.seed, args.planner_seed, next(p for p in PRICES if Decimal(p) == args.price))
+    Comparison(root, seed, args.planner_seed, next(p for p in PRICES if Decimal(p) == args.price),
+               mode=HELD_OUT if args.held_out else DEVELOPMENT)
     root.mainloop()
 
 

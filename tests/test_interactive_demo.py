@@ -1,9 +1,10 @@
 from decimal import Decimal
 import tkinter as tk
 import unittest
+from unittest.mock import patch
 
 from gridworld import START
-from interactive_demo import Comparison, FROZEN, POLICIES, new_runs
+from interactive_demo import ARCHIVE, HELD_OUT, Comparison, FROZEN, POLICIES, ReplayArchive, new_runs
 from planner import BATCH, Stats, batch_value
 from simulation import run_seed
 
@@ -72,6 +73,53 @@ class DemoTests(unittest.TestCase):
 
 
 class WindowSmokeTests(unittest.TestCase):
+    @unittest.skipUnless((ARCHIVE / "summary.json").is_file(), "Local Week 3 archive required")
+    def test_held_out_window_replays_all_seven_rovers(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk display unavailable: {exc}")
+        self.addCleanup(root.destroy)
+        app = Comparison(root, 100000, mode=HELD_OUT)
+        root.update_idletasks()
+        with patch("simulation.Rollouts", side_effect=AssertionError("Replay used new rollouts")):
+            for price, budget in (("0", "Fixed-200"), ("0.010", "Fixed-20")):
+                app.price.set(price)
+                app.reset_button.invoke()
+                root.update_idletasks()
+                self.assertEqual(len(app.panels), 7)
+                self.assertTrue(all(len(panel.map.find_all()) > 625 for panel in app.panels))
+                self.assertIn(budget, app.names[-1])
+                self.assertTrue(all(len(r.mission.belief.observed) == 13 for r in app.runs))
+                app.play_button.invoke()
+                self.assertIsNotNone(app.timer)
+                app.play_button.invoke()
+                self.assertIsNone(app.timer)
+                app.inspect(3)
+                self.assertIn("Final batch", app.inspector.get("1.0", "end"))
+                # Exercise real controls and avoid redrawing every frame while checking final totals.
+                with patch.object(app, "render"):
+                    for _ in range(205):
+                        if not app.advance():
+                            break
+                self.assertTrue(all(r.finished for r in app.runs), app.status.cget("text"))
+                app.render()
+                for panel, run in zip(app.panels, app.runs):
+                    self.assertIn(f"Score {run.episode['score']}", panel.metrics.cget("text"))
+                    self.assertEqual(run.mission.moves, run.episode["driving_battery"])
+                    self.assertEqual(float(run.mission.planning_battery), run.episode["planning_battery"])
+                    self.assertEqual(float(run.mission.battery), run.episode["battery"])
+        app.mode.set("Development")
+        app.change_mode()
+        self.assertEqual(len(app.panels), 2)
+
+    @unittest.skipUnless((ARCHIVE / "summary.json").is_file(), "Local Week 3 archive required")
+    def test_archive_mismatch_is_reported_at_decision(self):
+        _, runs = ReplayArchive(ARCHIVE).runs(100000, 0, Decimal("0.01"))
+        runs[0].episode["decision_log"][0]["battery_before"] = 99
+        with self.assertRaisesRegex(ValueError, "decision 1"):
+            runs[0].step()
+
     def test_step_play_pause_reset_and_finish_at_two_prices(self):
         try:
             root = tk.Tk()

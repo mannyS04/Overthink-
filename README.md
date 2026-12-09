@@ -4,7 +4,9 @@ Run a greedy or one-ply Monte Carlo rover on a freshly generated 25 × 25 map. T
 
 ## Run a mission
 
-For the side-by-side interactive demo, build the rollout library and launch the Tk window.
+On Windows, double-click `run_interactive_demo.cmd` to open the side-by-side demo. The launcher builds the rollout library if it is missing.
+
+To launch the Tk window directly, run these commands.
 
 ```text
 python build_rollout.py
@@ -12,6 +14,14 @@ python interactive_demo.py --seed 2 --planner-seed 0 --price 0.010
 ```
 
 Choose a development map, planner seed, and price. Press Enter after typing a seed. Step advances each rover by one route decision or one driving move. Play advances both until you pause or both missions end. Reset restores the selected run and its initial camera readings.
+
+Select **Held-out replay** in the same window to watch all seven archived Week 3 policies together. You can also open that mode directly.
+
+```powershell
+.\run_interactive_demo.cmd --held-out
+```
+
+Pick a map, planner seed, and price. Click a map or **Inspect** to see that rover’s latest decision and saved first- and final-batch estimates. This mode reads the local Week 3 summary and compressed map logs from `results/week3/`. It reconstructs driving and camera observations from saved waypoints and charges. Replay requires the archive but does not need the rollout library.
 
 Bright cells show each rover’s camera memory. The white outline marks its current camera footprint. The solid line shows the driven route, and the dashed line shows the remaining planned path. The decision panel holds the terrain estimates and frontier candidates from the most recent decision. Each batch row shows cumulative rollouts bought and the largest estimated value of another batch, in mission points. Only Adaptive uses the displayed threshold to stop.
 
