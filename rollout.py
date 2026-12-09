@@ -18,9 +18,13 @@ HORIZON = 20
 def kernel():
     if not LIBRARY.exists():
         raise RuntimeError("Build the rollout library first: python build_rollout.py")
-    function = ct.CDLL(str(LIBRARY)).simulate
+    library = ct.CDLL(str(LIBRARY))
+    try:
+        function = library.simulate_with_belief_mode
+    except AttributeError as exc:
+        raise RuntimeError("Rebuild the rollout library: python build_rollout.py") from exc
     byte_ptr, int_ptr = ct.POINTER(ct.c_uint8), ct.POINTER(ct.c_int)
-    function.argtypes = [byte_ptr, byte_ptr, int_ptr, ct.c_int, ct.c_double, ct.c_uint64,
+    function.argtypes = [byte_ptr, byte_ptr, int_ptr, ct.c_int, ct.c_int, ct.c_double, ct.c_uint64,
                          ct.c_int, ct.c_int, int_ptr, ct.c_int, ct.c_int,
                          int_ptr, int_ptr, byte_ptr, int_ptr]
     function.restype = ct.c_int
@@ -37,7 +41,7 @@ def terrain_grid(terrain):
 
 
 class Rollouts:
-    def __init__(self, belief: Belief, collected, position, battery, flat_belief):
+    def __init__(self, belief: Belief, collected, position, battery, flat_belief, *, posterior_mean=False):
         self.terrain = terrain_grid(belief.terrain)
         self.history = GRID()
         for cell, feature in belief.observed.items():
@@ -45,6 +49,7 @@ class Rollouts:
         self.counts = (ct.c_int * 8)(*(count for kind in Terrain
                                       for count in (belief.rates[kind].alpha, belief.rates[kind].beta)))
         self.flat = flat_belief
+        self.posterior_mean = posterior_mean
         self.position = index(position)
         self.battery = int(battery)
         self.paths = {}
@@ -58,7 +63,7 @@ class Rollouts:
         scores = (ct.c_int * HORIZON)() if trace else None
         memory = GRID() if trace else None
         moves = ct.c_int()
-        score = kernel()(self.terrain, self.history, self.counts, self.flat, HAZARD_RATE,
+        score = kernel()(self.terrain, self.history, self.counts, self.flat, self.posterior_mean, HAZARD_RATE,
                          seed, self.position, self.battery, path, len(path), waypoint.sample,
                          positions, scores, memory, ct.byref(moves))
         if trace:

@@ -160,6 +160,18 @@ class BatchTests(unittest.TestCase):
 
 
 class RolloutTests(unittest.TestCase):
+    def test_posterior_mean_rollout_ignores_rate_concentration(self):
+        mission = Mission(generate_map(0))
+        waypoint = greedy(candidates(START, 100, mission.belief, set()))
+        original = Rollouts(mission.belief, set(), START, 100, False, posterior_mean=True)
+        for rate in mission.belief.rates.values():
+            rate.alpha *= 20
+            rate.beta *= 20
+        concentrated = Rollouts(mission.belief, set(), START, 100, False, posterior_mean=True)
+        traces = [original(waypoint, seed, trace=True) for seed in (5, 17)]
+        self.assertEqual(traces, [concentrated(waypoint, seed, trace=True) for seed in (5, 17)])
+        self.assertNotEqual(traces[0][3], traces[1][3])
+
     def test_midmission_copy_preserves_collections_and_returns_only_new_points(self):
         sample, hazard = (12, 13), (12, 14)
         mission = Mission(Environment(generate_map(0).terrain, frozenset({hazard}),

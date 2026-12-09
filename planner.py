@@ -45,7 +45,8 @@ def batch_value(stat, gap):
 
 
 class Planner:
-    def __init__(self, policy="greedy", price=0, planner_seed=0, threshold=1, flat_belief=False):
+    def __init__(self, policy="greedy", price=0, planner_seed=0, threshold=1, flat_belief=False,
+                 *, posterior_mean=False):
         self.cap = POLICIES[policy]
         self.policy = policy
         self.price = Decimal(str(price))
@@ -53,6 +54,7 @@ class Planner:
         if any(not n.is_finite() or n < 0 for n in (self.price, self.threshold)):
             raise ValueError("Price and threshold must be finite and nonnegative")
         self.flat_belief = flat_belief
+        self.posterior_mean = posterior_mean
         self.rng = random.Random(planner_seed)
 
     def rollout_skip_reason(self, choices, battery):

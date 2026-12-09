@@ -1,5 +1,5 @@
 {
-  "adaptive_lambda": 8.0,
+  "adaptive_lambda": 16.0,
   "fixed_budget_by_price": {
     "0": 200,
     "0.005": 20,

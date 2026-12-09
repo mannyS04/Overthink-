@@ -14,7 +14,7 @@ python demo.py --seed 1 --policy adaptive --price 0.01 --threshold 1 --planner-s
 python -m unittest discover -v
 ```
 
-Use `--flat-belief` to pool safe-cell evidence into one Beta distribution. On Windows, `run_demo.cmd` accepts the same mission arguments. On a machine with Python installed through uv, prefix each Python command with `uv run --no-project --no-python-downloads`.
+Use `--flat-belief` to pool safe-cell evidence into one Beta distribution. Use `--posterior-mean` to keep separate beliefs and use each terrain rate’s mean in rollouts. On Windows, `run_demo.cmd` accepts the same mission arguments. On a machine with Python installed through uv, prefix each Python command with `uv run --no-project --no-python-downloads`.
 
 The rover starts at (12, 12) with 100 battery units. It sees all four terrain regions. Each cell except the start has a 5% chance of containing a hazard. The generator assigns safe-cell sample rates of 0.25, 0.05, 0.01, and 0.01 to the terrain types by seeded permutation.
 
@@ -35,7 +35,7 @@ python build_rollout.py
 python calibrate.py --workers 6
 ```
 
-The calibration pairs map seeds 0–14 with planner seeds 0–4. It runs greedy and all three fixed budgets at each price. It sweeps λ values 0.25, 0.5, 1, 2, 4, and 8 at each positive price. At zero price, one adaptive run per seed pair supplies the common result for all thresholds. Each configuration includes 75 episodes. A tie in mean score selects the smaller threshold or budget.
+The calibration pairs map seeds 0–14 with planner seeds 0–4. It runs greedy and all three fixed budgets at each price. It sweeps λ values 0.25, 0.5, 1, 2, 4, 8, 16, and 32 at each positive price. At zero price, one adaptive run per seed pair supplies the common result for all thresholds. Each configuration includes 75 episodes. A tie in mean score selects the smaller threshold or budget.
 
 The calibration writes one compressed JSON Lines episode log per seed pair under `results/development/`. It resumes complete seed pairs for the same source and library fingerprint. The development summary records the log directory, scores, mean decisions per episode that bought a batch, and zero-variance counts. Week 3 can read the selected threshold and fixed budgets directly from the frozen settings.
 

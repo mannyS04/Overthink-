@@ -15,11 +15,13 @@ def main():
     parser.add_argument("--planner-seed", type=int, default=0)
     parser.add_argument("--price", default="0.01")
     parser.add_argument("--threshold", default="1")
-    parser.add_argument("--flat-belief", action="store_true")
+    belief = parser.add_mutually_exclusive_group()
+    belief.add_argument("--flat-belief", action="store_true")
+    belief.add_argument("--posterior-mean", action="store_true")
     parser.add_argument("--log", type=Path, help="write episode and decision metrics as JSON")
     args = parser.parse_args()
     settings = dict(policy=args.policy, price=args.price, planner_seed=args.planner_seed,
-                    threshold=args.threshold, flat_belief=args.flat_belief)
+                    threshold=args.threshold, flat_belief=args.flat_belief, posterior_mean=args.posterior_mean)
     result = run_seed(args.seed, **settings)
     if args.log:
         args.log.parent.mkdir(parents=True, exist_ok=True)

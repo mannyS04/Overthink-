@@ -17,7 +17,7 @@ from simulation import run_seed
 MAPS = range(15)
 SEEDS = range(5)
 PRICES = ("0", "0.005", "0.01", "0.025")
-THRESHOLDS = (0.25, 0.5, 1.0, 2.0, 4.0, 8.0)
+THRESHOLDS = (0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0)
 BUDGETS = (20, 60, 200)
 
 

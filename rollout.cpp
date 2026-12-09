@@ -140,11 +140,16 @@ struct Posterior {
     bool flat;
     double hazard_rate;
     std::mt19937_64 rng;
-    Posterior(const uint8_t* zones, const int* counts, bool pooled, double risk, uint64_t seed)
+    Posterior(const uint8_t* zones, const int* counts, bool pooled, bool posterior_mean,
+              double risk, uint64_t seed)
         : terrain(zones), flat(pooled), hazard_rate(risk), rng(seed) {
         for (int i = 0; i < (flat ? 1 : 4); ++i) {
             alpha[i] = counts[2*i];
             beta[i] = counts[2*i+1];
+            if (posterior_mean) {
+                rates[i] = double(alpha[i]) / (alpha[i] + beta[i]);
+                continue;
+            }
             double a = std::gamma_distribution<double>(alpha[i])(rng);
             double b = std::gamma_distribution<double>(beta[i])(rng);
             rates[i] = a / (a + b);
@@ -168,10 +173,10 @@ struct Posterior {
 #endif
 
 // Optional trace buffers record the path, cumulative scores and final camera memory.
-EXPORT int simulate(const uint8_t* terrain, const uint8_t* history, const int* counts,
-        int flat, double risk, uint64_t seed, int pos, int battery, const int* root_path,
+EXPORT int simulate_with_belief_mode(const uint8_t* terrain, const uint8_t* history, const int* counts,
+        int flat, int posterior_mean, double risk, uint64_t seed, int pos, int battery, const int* root_path,
         int length, int target, int* positions, int* scores, uint8_t* final_memory, int* moves) {
-    Posterior world(terrain, counts, flat, risk, seed);
+    Posterior world(terrain, counts, flat, posterior_mean, risk, seed);
     Grid seen;
     std::copy_n(history, cells, seen.begin());
     std::vector<int> samples;

@@ -1,5 +1,5 @@
 {
-  "episodes": 2625,
+  "episodes": 3075,
   "metrics": [
     {
       "policy": "greedy",
@@ -197,6 +197,32 @@
       "simulations": 57880
     },
     {
+      "policy": "adaptive",
+      "price": "0.005",
+      "threshold": 16.0,
+      "episodes": 75,
+      "mean_score": 268.37333333333333,
+      "mean_planning_decisions_per_episode": 17.546666666666667,
+      "decisions": 3341,
+      "first_batches": 1316,
+      "zero_first_batches": 23,
+      "zero_stopped_at_20": 23,
+      "simulations": 44860
+    },
+    {
+      "policy": "adaptive",
+      "price": "0.005",
+      "threshold": 32.0,
+      "episodes": 75,
+      "mean_score": 277.17333333333335,
+      "mean_planning_decisions_per_episode": 17.04,
+      "decisions": 3381,
+      "first_batches": 1278,
+      "zero_first_batches": 19,
+      "zero_stopped_at_20": 19,
+      "simulations": 32360
+    },
+    {
       "policy": "greedy",
       "price": "0.01",
       "threshold": null,
@@ -327,6 +353,32 @@
       "simulations": 42860
     },
     {
+      "policy": "adaptive",
+      "price": "0.01",
+      "threshold": 16.0,
+      "episodes": 75,
+      "mean_score": 273.6533333333333,
+      "mean_planning_decisions_per_episode": 16.546666666666667,
+      "decisions": 3311,
+      "first_batches": 1241,
+      "zero_first_batches": 13,
+      "zero_stopped_at_20": 13,
+      "simulations": 31540
+    },
+    {
+      "policy": "adaptive",
+      "price": "0.01",
+      "threshold": 32.0,
+      "episodes": 75,
+      "mean_score": 269.2,
+      "mean_planning_decisions_per_episode": 16.8,
+      "decisions": 3296,
+      "first_batches": 1260,
+      "zero_first_batches": 15,
+      "zero_stopped_at_20": 15,
+      "simulations": 26680
+    },
+    {
       "policy": "greedy",
       "price": "0.025",
       "threshold": null,
@@ -455,6 +507,32 @@
       "zero_first_batches": 21,
       "zero_stopped_at_20": 21,
       "simulations": 27840
+    },
+    {
+      "policy": "adaptive",
+      "price": "0.025",
+      "threshold": 16.0,
+      "episodes": 75,
+      "mean_score": 259.94666666666666,
+      "mean_planning_decisions_per_episode": 15.893333333333333,
+      "decisions": 3157,
+      "first_batches": 1192,
+      "zero_first_batches": 9,
+      "zero_stopped_at_20": 9,
+      "simulations": 24480
+    },
+    {
+      "policy": "adaptive",
+      "price": "0.025",
+      "threshold": 32.0,
+      "episodes": 75,
+      "mean_score": 255.52,
+      "mean_planning_decisions_per_episode": 16.466666666666665,
+      "decisions": 3167,
+      "first_batches": 1235,
+      "zero_first_batches": 11,
+      "zero_stopped_at_20": 11,
+      "simulations": 24700
     }
   ],
   "positive_price_lambda_means": {
@@ -463,15 +541,17 @@
     "1.0": 254.09777777777776,
     "2.0": 257.3688888888889,
     "4.0": 258.73777777777775,
-    "8.0": 266.0
+    "8.0": 266.0,
+    "16.0": 267.32444444444445,
+    "32.0": 267.29777777777775
   },
   "selected_adaptive_zero_variance_stops": {
-    "count": 73,
-    "first_batches": 5084,
-    "rate": 0.014358772619984264
+    "count": 60,
+    "first_batches": 5122,
+    "rate": 0.011714174150722375
   },
-  "raw_logs": "results/development/dd97ba36b3c9c3bf",
-  "workers": 6,
+  "raw_logs": "results/development/ac54cdabd545bdd4",
+  "workers": 12,
   "python": "3.12.7",
-  "library_sha256": "642120542a38460a7419093daa3426f937ee8e425a7834c399c857909e3a5ec4"
+  "library_sha256": "dc7e7d5f1650bd6be47e8e6e7a7ac90b4998bc7aae10001bcfd673f4723023de"
 }

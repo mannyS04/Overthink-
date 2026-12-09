@@ -78,7 +78,7 @@ class Mission:
             simulate = None
             if self.planner.rollout_skip_reason(choices, self.battery) is None:
                 simulate = Rollouts(self.belief, self.collected, self.position, self.battery,
-                                    self.planner.flat_belief)
+                                    self.planner.flat_belief, posterior_mean=self.planner.posterior_mean)
             waypoint, record = self.planner.decide(choices, self.battery, simulate)
             charge = record["simulations_bought"] * self.planner.price
             self.planning_battery += charge

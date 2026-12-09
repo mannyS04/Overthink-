@@ -31,6 +31,8 @@ For each terrain type $z$, start with $\theta_z \sim \mathrm{Beta}(1,1)$. Here $
 
 The predictive sample probability on a safe cell is $\alpha_z / (\alpha_z + \beta_z)$. The independent Beta beliefs approximate the map generator. The generator has exactly one rich terrain, so learning which terrain is rich also gives information about the other three. The rover’s model learns each rate from its own terrain observations. The flat-belief variant pools all safe-cell observations into one Beta distribution.
 
+Camera observations leave the sample rates uncertain. Each newly observed safe cell gives one binary result. A Beta belief needs two counts per terrain and one count update per observation. It gives the planner a distribution of plausible rates to use in rollouts. Independent beliefs let the rover learn without knowing the generator’s exact rates or how it assigns them to terrains.
+
 ### Candidate waypoints and paths
 
 1. Identify known frontier cells with at least one unseen four-neighbor. Assign each to a compass sector relative to the rover using the larger absolute row or column displacement. Use the row direction on an exact diagonal.
@@ -93,6 +95,8 @@ $$
 
 It stops at equality and caps the decision at 200 simulations. At $c=0$, a positive estimated gain justifies another batch, and an all-zero estimate stops the search. On stopping, commit to the candidate with the highest mean return. Record how often the first batch gives zero variance for every candidate.
 
+The fixed and adaptive planners use the same frontier gate, rollout procedure, and batch allocation rule. Their comparison tests whether using estimated VOI to stop planning improves the real mission score when planning and driving draw from the same battery.
+
 ## 5. Evaluation
 
 ### Development and held-out comparisons
@@ -101,10 +105,11 @@ Run each policy at $c \in \{0, 0.005, 0.01, 0.025\}$. At these prices, 200 simul
 
 Pair development map seeds 0–14 with planner seeds 0–4 for each configuration.
 
-- **Tune one adaptive threshold.** Sweep $\lambda \in \{0.25, 0.5, 1.0, 2.0, 4.0, 8.0\}$ on the 15 development maps. Select the value with the highest mean final score, weighting the three positive prices equally. Freeze it across all held-out prices. The units of $\lambda$ are mission points per battery unit. It estimates the value of the driving opportunity lost to planning. At zero price, $\lambda$ has no effect.
+- **Tune one adaptive threshold.** Sweep $\lambda \in \{0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0\}$ on the 15 development maps. The original sweep selected 8.0 at the top of its range. The two larger values check whether a stricter stopping rule helps. Select the value with the highest mean final score, weighting the three positive prices equally. Freeze it across all held-out prices. The units of $\lambda$ are mission points per battery unit. It estimates the value of the driving opportunity lost to planning. At zero price, $\lambda$ has no effect.
 - **Choose the fixed comparator by price.** On development maps, select the highest-scoring fixed budget separately at each price. Freeze these four choices before testing. Report all three fixed budgets alongside greedy and adaptive stopping.
 - **Pair held-out runs.** Use the same 25 held-out maps and five planner seeds per map at every price. For the primary comparison, subtract the selected fixed policy’s score from the adaptive policy’s score within each pair. Average the seed differences within map. Compute a 95% bootstrap interval by resampling maps with their paired results together. Greedy is deterministic, so its five seed entries share one trajectory.
 - **Test the terrain belief.** At each price, compare the terrain-aware and flat-belief planners at the same development-selected fixed budget. Give them the same observations, candidate rules, and simulation price.
+- **Test the use of uncertainty in rollouts.** At the same fixed budget, compare the terrain-aware planner with a variant that uses each terrain rate’s posterior mean at the start of each rollout. The variant still updates the same terrain beliefs after real observations and samples the contents of hidden cells in simulated maps. Pair the same maps, planner seeds, and prices. This adds 500 held-out missions.
 - **Report resource use.** Show mission score by price and budget, driving and planning battery, samples collected, hazard entries, fraction of the map observed, and number of route decisions. Report the mean number of decisions per episode that bought at least one batch. Report the number of candidates, the distribution of simulations per decision, and how often 20 or 200 simulations were affordable. Relate simulation counts to the first batch’s mean-return gap and variance. Measure the shape of the score curve from the trials.
 
 ### Decision-flip audit
@@ -125,4 +130,4 @@ Save decision points from the greedy rover’s held-out trajectories. This gives
 | Week 3 · Evaluation and replay | Run paired held-out missions. Verify the battery ledger and that fixed and adaptive planners given the same seed make identical allocations until one stops. Reproduce the saved 20-simulation choice from the 200-simulation trace. Generate the score, resource, and decision plots. |
 | Weeks 3–4 · Interactive demo | Show Fixed-200 and adaptive stopping side by side on the same map. Display the safe-cell sample belief by terrain, battery spent driving and planning, and estimated batch VOI against its price at each decision. |
 
-Stretch goals are a rule that can skip the first batch on an obvious frontier choice and a separate RockSample comparison with AdaOPS under matched computation budgets.
+Stretch goals are a rule that can skip the first batch on an obvious frontier choice and a separate RockSample comparison with AdaOPS. If run, give both methods the same benchmark instances and online planning time per decision. Report its results separately from the shared-battery experiment.
