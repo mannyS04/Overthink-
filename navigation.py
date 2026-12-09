@@ -1,85 +1,108 @@
-"""Observation-only navigation using the simulator's provisional move commands."""
+"""Observation-only routes and waypoint choices for the greedy rover."""
+from dataclasses import dataclass
+from heapq import heappop, heappush
 
-import heapq
-
-from gridworld import MOVES
-
-
-def available_actions(belief, actions=tuple(MOVES)):
-    """Filter out map edges and observed walls, without inspecting unseen cells."""
-    if belief.pos is None or belief.done:
-        return []
-    result = []
-    for action in actions:
-        if action not in MOVES:
-            raise ValueError(f"unknown movement command: {action}")
-        dr, dc = MOVES[action]
-        cell = (belief.pos[0] + dr, belief.pos[1] + dc)
-        if (0 <= cell[0] < belief.size and 0 <= cell[1] < belief.size
-                and belief.terrain.get(cell) != "wall"):
-            result.append(action)
-    return result
+from belief import Belief
+from gridworld import Cell, Feature, neighbours
 
 
-def _choose(items, rng):
-    return items[0] if rng is None else rng.choice(items)
+@dataclass(frozen=True)
+class Route:
+    path: tuple[Cell, ...]  # Cells to enter, in order.
+    cost: int
 
 
-def greedy_action(belief, rng=None, actions=tuple(MOVES)):
-    """Pursue the nearest reachable known target, then the nearest frontier.
+@dataclass(frozen=True)
+class Waypoint:
+    cell: Cell
+    sample: bool
+    route: Route
 
-    Routes use observed traversable cells and minimize steps first, hazards
-    second. Equally good goals can be randomized with rng. With a zero-radius
-    sensor, standing on a frontier requires entering a still-unknown neighbor.
-    None means no useful reachable target or frontier remains.
-    """
-    actions = tuple(actions)
-    legal = available_actions(belief, actions)
-    if not legal or belief.remaining_targets == 0:
+    def rank(self):
+        return self.route.cost, self.cell
+
+
+def distance(a: Cell, b: Cell) -> int:
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+
+def astar(start: Cell, goal: Cell, observed: dict[Cell, Feature], battery: float) -> Route | None:
+    """Find a minimum-weight route that fits the driving budget."""
+    def weight(cell):
+        return 3 if observed.get(cell) == Feature.HAZARD else 1
+
+    if start == goal:
+        # A sample seen under the rover at startup pays on first re-entry.
+        if battery < 2:
+            return None
+        via = min(neighbours(start), key=lambda cell: (weight(cell), cell))
+        return Route((via, start), weight(via) + weight(start))
+
+    if distance(start, goal) > battery:
         return None
-    start = belief.pos
-    costs = {start: (0, 0)}
-    first_moves = {start: None}
-    heap = [(0, 0, start)]
-    while heap:
-        steps, hazards, cell = heapq.heappop(heap)
-        if costs[cell] != (steps, hazards):
+    initial = (start, 0)
+    parent = {initial: None}
+    # Keep non-dominated (steps, cost) pairs. A cheap detour can use too many moves.
+    labels = {start: {0: 0}}
+    queue = [(distance(start, goal), 0, 0, start)]
+    while queue:
+        _, cost, steps, cell = heappop(queue)
+        if labels[cell].get(steps) != cost:
             continue
-        for action in actions:
-            dr, dc = MOVES[action]
-            neighbor = (cell[0] + dr, cell[1] + dc)
-            kind = belief.terrain.get(neighbor)
-            if kind not in ("free", "hazard"):
+        if cell == goal:
+            path = []
+            state = (cell, steps)
+            while state != initial:
+                path.append(state[0])
+                state = parent[state]
+            return Route(tuple(reversed(path)), cost)
+
+        for other in neighbours(cell):
+            next_steps = steps + 1
+            remaining = distance(other, goal)
+            if next_steps + remaining > battery:
                 continue
-            cost = (steps + 1, hazards + (kind == "hazard"))
-            if neighbor not in costs or cost < costs[neighbor]:
-                costs[neighbor] = cost
-                first_moves[neighbor] = action if cell == start else first_moves[cell]
-                heapq.heappush(heap, (*cost, neighbor))
+            next_cost = cost + weight(other)
+            existing = labels.setdefault(other, {})
+            if any(s <= next_steps and c <= next_cost for s, c in existing.items()):
+                continue
+            for s in [s for s, c in existing.items() if s >= next_steps and c >= next_cost]:
+                del existing[s]
+            existing[next_steps] = next_cost
+            parent[other, next_steps] = (cell, steps)
+            heappush(queue, (next_cost + remaining, next_cost, next_steps, other))
+    return None
 
-    goals = [cell for cell in sorted(belief.known_targets)
-             if cell in costs and cell != start]
-    if goals:
-        best = min(costs[cell] for cell in goals)
-        goal = _choose([cell for cell in goals if costs[cell] == best], rng)
-        return first_moves[goal]
 
-    frontiers = []
-    for cell in sorted(costs):
-        for action in actions:
-            dr, dc = MOVES[action]
-            neighbor = (cell[0] + dr, cell[1] + dc)
-            if (0 <= neighbor[0] < belief.size and 0 <= neighbor[1] < belief.size
-                    and neighbor not in belief.terrain):
-                frontiers.append(cell)
-                break
-    if not frontiers:
-        return None
-    best = min(costs[cell] for cell in frontiers)
-    goal = _choose([cell for cell in frontiers if costs[cell] == best], rng)
-    if goal != start:
-        return first_moves[goal]
-    unknown_moves = [action for action in legal
-                     if (start[0] + MOVES[action][0], start[1] + MOVES[action][1])
-                     not in belief.terrain]
-    return _choose(unknown_moves, rng) if unknown_moves else None
+def sector(origin: Cell, cell: Cell) -> str:
+    dr, dc = cell[0] - origin[0], cell[1] - origin[1]
+    if abs(dr) >= abs(dc):
+        return "north" if dr < 0 else "south"
+    return "west" if dc < 0 else "east"
+
+
+def candidates(position: Cell, battery: float, belief: Belief, collected: set[Cell]) -> list[Waypoint]:
+    frontiers: dict[str, Waypoint] = {}
+    samples = []
+    for cell, feature in belief.observed.items():
+        sample = feature == Feature.SAMPLE and cell not in collected
+        frontier = any(other not in belief.observed for other in neighbours(cell))
+        if not (frontier or sample):
+            continue
+        route = astar(position, cell, belief.observed, battery)
+        if route is None:
+            continue
+        if sample:
+            samples.append(Waypoint(cell, True, route))
+        if frontier:
+            waypoint = Waypoint(cell, False, route)
+            direction = sector(position, cell)
+            if direction not in frontiers or waypoint.rank() < frontiers[direction].rank():
+                frontiers[direction] = waypoint
+    unique = {wp.cell: wp for wp in frontiers.values()}
+    unique.update((wp.cell, wp) for wp in sorted(samples, key=Waypoint.rank)[:4])
+    return sorted(unique.values(), key=lambda wp: wp.cell)
+
+
+def greedy(choices: list[Waypoint]) -> Waypoint | None:
+    return min(choices, key=lambda wp: (not wp.sample, wp.rank()), default=None)

@@ -16,6 +16,6 @@ if not errorlevel 1 (
     python -B demo.py %*
     exit /b
 )
-echo Python 3.10 or newer with Tkinter is required. See README.md.
+echo Python 3.10 or newer is required. See README.md.
 pause
 exit /b 1

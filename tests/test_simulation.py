@@ -1,148 +1,83 @@
-"""Mission-level checks for fair comparisons, energy, and result export."""
-
-import json
-import tempfile
 import unittest
-from dataclasses import replace
-from pathlib import Path
-from unittest.mock import patch
 
-from mcts import Decision
-from simulation import ComparisonSession, DemoConfig, run_experiments
+from gridworld import Environment, Feature, SIZE, START, Terrain
+from navigation import Route, Waypoint, candidates, greedy
+from simulation import Mission, run_seed
 
 
-class SimulationTests(unittest.TestCase):
-    def setUp(self):
-        self.config = DemoConfig(budgets=(2, 5), max_depth=8)
-
-    def test_all_agents_start_with_identical_information_and_energy(self):
-        session = ComparisonSession(self.config)
-        first = session.episodes[0]
-        for episode in session.episodes[1:]:
-            self.assertEqual(episode.belief, first.belief)
-            self.assertEqual(episode.initial_battery, first.initial_battery)
-            self.assertIsNot(episode.env, first.env)
-            self.assertIsNot(episode.belief, first.belief)
-
-    def test_complete_runs_conserve_energy_and_score(self):
-        session = ComparisonSession(self.config)
-        rows = session.run()
-        self.assertTrue(session.finished)
-        for row in rows:
-            self.assertTrue(row["done"])
-            self.assertAlmostEqual(row["initial_battery"], row["movement_energy"]
-                                   + row["planning_energy"] + row["battery_remaining"])
-            self.assertGreaterEqual(row["battery_remaining"], -1e-9)
-            self.assertEqual(row["score"], 10 * row["samples_collected"] - 2 * row["hazards"])
-            self.assertAlmostEqual(row["planning_energy"], row["simulations"] * self.config.sim_price)
-        self.assertEqual(rows[0]["planning_energy"], 0.0)
-        self.assertTrue(all(row["simulations"] > 0 for row in rows[1:]))
-
-    def test_planner_only_receives_belief_and_cannot_mutate_real_world(self):
-        session = ComparisonSession(self.config)
-        episode = session.episodes[1]
-        original = episode.planner.plan
-        before = (episode.env.pos, episode.env.time_left, episode.env.score,
-                  episode.env.collected.copy(), episode.env.known.copy())
-
-        def checked_plan(belief):
-            self.assertIs(belief, episode.belief)
-            decision = original(belief)
-            self.assertEqual(before, (episode.env.pos, episode.env.time_left, episode.env.score,
-                                      episode.env.collected, episode.env.known))
-            return decision
-
-        with patch.object(episode.planner, "plan", side_effect=checked_plan):
-            episode.advance()
-
-    def test_comparison_is_reproducible_except_wall_clock_timing(self):
-        a = ComparisonSession(self.config)
-        b = ComparisonSession(self.config)
-        a.run()
-        b.run()
-        self.assertEqual([ep.frames for ep in a.episodes], [ep.frames for ep in b.episodes])
-        for left, right in zip(a.summaries(), b.summaries()):
-            left.pop("planning_seconds")
-            right.pop("planning_seconds")
-            self.assertEqual(left, right)
-
-    def test_zero_budget_mcts_matches_the_greedy_trajectory(self):
-        session = ComparisonSession(replace(self.config, budgets=(0,)))
-        rows = session.run()
-        self.assertEqual(session.episodes[0].path, session.episodes[1].path)
-        self.assertEqual(rows[0]["score"], rows[1]["score"])
-        self.assertEqual(rows[1]["planning_energy"], 0.0)
-
-    def test_exported_decisions_count_each_completed_simulation_once(self):
-        session = ComparisonSession(self.config)
-        session.run()
-        for episode in session.episodes:
-            counts = [frame["decision"]["simulations"] for frame in episode.frames
-                      if frame["decision"] is not None]
-            self.assertEqual(sum(counts), episode.env.sims)
-
-    def test_unaffordable_budget_is_capped_and_last_fraction_is_preserved(self):
-        config = replace(self.config, tightness=0.03, sim_price=0.7, budgets=(200,))
-        session = ComparisonSession(config)
-        rows = session.run()
-        row = rows[1]
-        self.assertAlmostEqual(row["initial_battery"], row["movement_energy"]
-                               + row["planning_energy"] + row["battery_remaining"])
-        self.assertLess(row["battery_remaining"], 1.0)
-        self.assertGreaterEqual(row["battery_remaining"], 0.0)
-        self.assertLess(row["simulations"], 200)
-
-    def test_fractional_prices_do_not_prevent_affordable_moves(self):
-        config = replace(self.config, sim_price=0.01, budgets=(20,), max_depth=4)
-        row = ComparisonSession(config).run()[1]
-        self.assertGreater(row["steps"], 0)
-        self.assertAlmostEqual(row["initial_battery"], row["movement_energy"]
-                               + row["planning_energy"] + row["battery_remaining"])
-
-    def test_invalid_policy_output_fails_before_real_energy_is_charged(self):
-        episode = ComparisonSession(self.config).episodes[1]
-        for decision in (Decision("N", simulations=100_000), Decision("E", simulations=10),
-                         Decision("teleport", simulations=0)):
-            before = episode.env.time_left
-            with patch.object(episode.planner, "plan", return_value=decision):
-                with self.assertRaises(RuntimeError):
-                    episode.advance()
-            self.assertEqual(episode.env.time_left, before)
-
-    def test_export_contains_actual_trajectories_and_root_search_statistics(self):
-        session = ComparisonSession(self.config)
-        session.run()
-        with tempfile.TemporaryDirectory() as directory:
-            path = session.export(Path(directory) / "run.json")
-            data = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(data["map"]["seed"], 1)
-        self.assertEqual(len(data["episodes"]), 3)
-        for episode in data["episodes"]:
-            self.assertTrue(episode["frames"][-1]["done"])
-            self.assertGreater(len(episode["frames"]), 1)
-        decision = data["episodes"][1]["frames"][1]["decision"]
-        self.assertEqual(sum(stats["visits"] for stats in decision["action_stats"].values()),
-                         decision["simulations"])
-
-    def test_paired_experiments_export_raw_results_and_variability(self):
-        config = replace(self.config, budgets=(1,), max_depth=3)
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "trials.csv"
-            rows, groups = run_experiments(config, ["scattered"], [0, 1], [0.0, 0.03], output)
-            self.assertTrue(output.exists())
-            self.assertTrue(output.with_name("trials_summary.json").exists())
-        self.assertEqual(len(rows), 8)
-        self.assertEqual(len(groups), 4)
-        self.assertTrue(all(group["trials"] == 2 for group in groups))
-        self.assertTrue(all("score_gain_stddev" in group for group in groups))
-
-    def test_config_rejects_invalid_energy_budgets_and_actions(self):
-        for kwargs in ({"sim_price": -1}, {"sim_price": float("nan")},
-                       {"budgets": (2, 2)}, {"budgets": (-1,)}, {"budgets": ()},
-                       {"actions": ("jump",)}, {"max_depth": 0}, {"n_rewards": 0}):
-            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
-                DemoConfig(**kwargs)
+def mission(*, samples=(), hazards=()):
+    terrain = ((Terrain.FLAT,) * SIZE,) * SIZE
+    return Mission(Environment(terrain, frozenset(hazards), frozenset(samples)))
 
 
-if __name__ == "__main__":
-    unittest.main()
+class MissionTests(unittest.TestCase):
+    def test_collection_and_safe_evidence_survive_revisits(self):
+        sample, hazard = (12, 13), (12, 14)
+        rover = mission(samples=[sample], hazards=[hazard])
+        self.assertEqual(rover.score, 0)
+        self.assertEqual(len(rover.belief.observed), 13)
+        for dest in (sample, hazard, sample, hazard):
+            rover.move(dest)
+        self.assertEqual(rover.collected, {sample})
+        self.assertEqual((rover.score, rover.hazard_entries), (6, 2))
+        self.assertEqual((rover.moves, rover.battery), (4, 96))
+        self.assertEqual(rover.belief.observed[sample], Feature.SAMPLE)
+        rate = rover.belief.rates[Terrain.FLAT]
+        self.assertEqual((rate.alpha, rate.beta), (2, 22))
+
+    def test_start_sample_scores_on_reentry(self):
+        rover = mission(samples=[START])
+        self.assertEqual(rover.score, 0)
+        rover.drive(greedy(candidates(START, rover.battery, rover.belief, rover.collected)))
+        self.assertEqual((rover.position, rover.score, rover.moves), (START, 10, 2))
+
+    def test_policy_sees_changed_truth_only_after_camera_contact(self):
+        a = mission()
+        b = mission(samples=[(13, 14)], hazards=[(12, 15)])
+
+        def choices(rover):
+            return candidates(rover.position, rover.battery, rover.belief, rover.collected)
+
+        self.assertEqual(a.belief.observed, b.belief.observed)
+        self.assertEqual(choices(a), choices(b))
+        for rover in (a, b):
+            rover.move((12, 13))
+        self.assertFalse(greedy(choices(a)).sample)
+        self.assertEqual(greedy(choices(b)).cell, (13, 14))
+
+    def test_new_hazard_on_remaining_path_interrupts_both_target_types(self):
+        path = ((12, 13), (12, 14), (12, 15), (12, 16))
+        for sample_target in (True, False):
+            rover = mission(hazards=[(12, 15)])
+            rover.drive(Waypoint(path[-1], sample_target, Route(path, 4)))
+            self.assertEqual(rover.position, path[0])
+            self.assertEqual(rover.hazard_entries, 0)
+
+    def test_new_sample_interrupts_only_frontier_routes(self):
+        path = ((12, 13), (12, 14))
+        for sample_target in (True, False):
+            rover = mission(samples=[(12, 15)], hazards=[(13, 14)])
+            rover.drive(Waypoint(path[-1], sample_target, Route(path, 2)))
+            self.assertEqual(rover.position, path[-1] if sample_target else path[0])
+
+    def test_no_event_commits_through_arrival(self):
+        path = ((12, 13), (12, 14))
+        rover = mission(samples=[(11, 13)], hazards=[(12, 14), (12, 15)])
+        rover.drive(Waypoint(path[-1], False, Route(path, 4)))
+        self.assertEqual((rover.position, rover.score), (path[-1], -2))
+
+    def test_no_reachable_waypoint_stops_with_battery(self):
+        rover = mission()
+        rover.battery = 1
+        result = rover.run()
+        self.assertEqual((result.moves, result.battery, result.decisions), (0, 1, 0))
+        self.assertEqual(result.termination, "no reachable candidates")
+
+    def test_seeded_greedy_ledger_and_coverage_bound(self):
+        result = run_seed(1)
+        self.assertEqual(result, run_seed(1))
+        self.assertGreater(result.decisions, 0)
+        self.assertEqual(result.battery + result.moves, 100)
+        self.assertEqual(result.score, 10 * result.samples - 2 * result.hazard_entries)
+        self.assertLessEqual(result.observed, 13 + 5 * result.moves)
+        self.assertLessEqual(result.observed, 513)
