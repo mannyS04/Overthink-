@@ -43,4 +43,21 @@ The calibration writes one compressed JSON Lines episode log per seed pair under
 - [Development summary](calibration/development_summary.json)
 - [Revised experiment plan](revised_experiment_plan.md)
 
+## Run the held-out evaluation
+
+```text
+python build_rollout.py
+python -m unittest discover -v
+python evaluate.py --workers 12
+python plot_evaluation.py
+```
+
+The plotting command needs Matplotlib. With uv, run it with `uv run --no-project --no-python-downloads --with matplotlib==3.11.2 python -B plot_evaluation.py`.
+
+The evaluation reads the frozen settings and pairs map seeds 100000–100024 with planner seeds 0–4. It reuses one Greedy trajectory per map and records affordability at each price. The full Bayesian and ablation runs share the same seed schedule at the start of each episode. Posterior-mean rollouts use the terrain Beta means and skip the Beta draws. The hidden-cell sampling rules are the same for all belief modes.
+
+The audit replays each qualifying Greedy decision with each of the five planner seeds. It checks Fixed-20 and Adaptive against the waypoint assignments, seeds, and returns recorded in the Fixed-200 sequence. Each replay branch pays its planning cost, drives the selected route, and resumes with Greedy.
+
+The evaluator writes `summary.md`, `summary.json`, the episode and paired-comparison CSVs, `decision_flips.csv`, and `single_map_trace.json` to `results/week3/`. The summary points to compressed per-map records that include the full decision logs and saved Greedy states. The plotting command writes PDF, SVG, and PNG figures under `results/week3/plots/`.
+
 The earlier interactive simulator is on the `demo` branch.

@@ -1,4 +1,5 @@
 """Run a rover episode with a shared driving and planning battery."""
+from copy import copy, deepcopy
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -69,20 +70,34 @@ class Mission:
             if any(new.get(cell) == Feature.HAZARD for cell in waypoint.route.path[i + 1:]):
                 break
 
-    def run(self) -> Result:
+    def fork(self, planner: Planner) -> "Mission":
+        branch = copy(self)
+        branch._world = copy(self._world)
+        branch.belief = deepcopy(self.belief)
+        branch.collected = self.collected.copy()
+        branch.planner = planner
+        return branch
+
+    def charge_planning(self, charge: Decimal) -> None:
+        if charge < 0 or self.battery - charge < 1:
+            raise ValueError("Planning must leave battery for one real move")
+        self.planning_battery += charge
+        self.battery -= charge
+
+    def run(self, *, on_decision=None) -> Result:
         records = []
         while self.battery >= 1:
             choices = candidates(self.position, self.battery, self.belief, self.collected)
             if not choices:
                 break
+            if on_decision is not None:
+                on_decision(self, choices, len(records))
             simulate = None
             if self.planner.rollout_skip_reason(choices, self.battery) is None:
                 simulate = Rollouts(self.belief, self.collected, self.position, self.battery,
                                     self.planner.flat_belief, posterior_mean=self.planner.posterior_mean)
             waypoint, record = self.planner.decide(choices, self.battery, simulate)
-            charge = record["simulations_bought"] * self.planner.price
-            self.planning_battery += charge
-            self.battery -= charge
+            self.charge_planning(record["simulations_bought"] * self.planner.price)
             record.update(position=self.position, waypoint=waypoint.cell)
             records.append(record)
             self.drive(waypoint)
