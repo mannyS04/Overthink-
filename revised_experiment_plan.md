@@ -4,7 +4,7 @@
 
 **When does spending more battery on planning improve a rover’s route enough to justify the moves it gives up?** Driving and Monte Carlo simulations draw from the same 100-unit battery. The outcome is final mission score. A simulation spends battery. Its effect on score depends on which samples the rover collects and which hazards it enters.
 
-Compare greedy navigation (zero simulations), fixed budgets of 20, 60, and 200 simulations, and adaptive stopping based on the estimated value of information (VOI). All policies drive greedily to reachable known samples. The Monte Carlo planners use the same rollout procedure and batch allocation rule to choose among frontiers. A flat-belief comparison tests the contribution of learning separate sample rates for different terrain types.
+Compare greedy navigation (zero simulations), fixed budgets of 20, 60, and 200 simulations, and adaptive stopping based on the estimated value of information (VOI). All policies drive greedily to the nearest reachable known uncollected sample. The Monte Carlo planners compare frontier waypoints only when no such sample is reachable and at least two reachable frontiers remain. They use the same rollout procedure and batch allocation rule. A flat-belief comparison tests the contribution of learning separate sample rates for different terrain types.
 
 ## 2. Rover, map, and mission budget
 
@@ -59,7 +59,7 @@ The rollout horizon is 20 driving moves. Those moves cost one-fifth of the start
 
 A sole frontier candidate requires zero simulations. When the frontier gate permits planning, the planners may buy a batch only if $B_t \ge 1 + 20c$. This reserves one real move and applies even when buying the final batch. When the first batch is unaffordable, use greedy. When a later batch is unaffordable, commit to the candidate with the highest mean return so far.
 
-Distribute the first 20 simulations in round-robin order across all candidates. Use row and column order for reproducible ties. Use only complete batches. Fixed budgets of **20, 60, and 200** allow one, three, and ten batches respectively. Sixty is the multiple of 20 closest to the geometric midpoint of 20 and 200.
+Distribute the first 20 simulations in round-robin order across the reachable frontier candidates. Use row and column order for reproducible ties. Use only complete batches. Fixed budgets of **20, 60, and 200** allow one, three, and ten batches respectively. Sixty is the multiple of 20 closest to the geometric midpoint of 20 and 200.
 
 ### Value of another batch
 
@@ -98,6 +98,8 @@ It stops at equality and caps the decision at 200 simulations. At $c=0$, a posit
 ### Development and held-out comparisons
 
 Run each policy at $c \in \{0, 0.005, 0.01, 0.025\}$. At these prices, 200 simulations cost the equivalent of 0, 1, 2, or 5 driving moves.
+
+Pair development map seeds 0–14 with planner seeds 0–4 for each configuration.
 
 - **Tune one adaptive threshold.** Sweep $\lambda \in \{0.25, 0.5, 1.0, 2.0, 4.0, 8.0\}$ on the 15 development maps. Select the value with the highest mean final score, weighting the three positive prices equally. Freeze it across all held-out prices. The units of $\lambda$ are mission points per battery unit. It estimates the value of the driving opportunity lost to planning. At zero price, $\lambda$ has no effect.
 - **Choose the fixed comparator by price.** On development maps, select the highest-scoring fixed budget separately at each price. Freeze these four choices before testing. Report all three fixed budgets alongside greedy and adaptive stopping.
