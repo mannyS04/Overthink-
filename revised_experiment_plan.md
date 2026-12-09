@@ -4,7 +4,7 @@
 
 **When does spending more battery on planning improve a rover’s route enough to justify the moves it gives up?** Driving and Monte Carlo simulations draw from the same 100-unit battery. The outcome is final mission score. A simulation spends battery. Its effect on score depends on which samples the rover collects and which hazards it enters.
 
-At each route decision, compare greedy navigation (zero simulations), fixed budgets of 20, 60, and 200 simulations, and adaptive stopping based on the estimated value of information (VOI). All Monte Carlo planners use the same rollout procedure, waypoint candidates, and batch allocation rule. A flat-belief comparison tests the contribution of learning separate sample rates for different terrain types.
+Compare greedy navigation (zero simulations), fixed budgets of 20, 60, and 200 simulations, and adaptive stopping based on the estimated value of information (VOI). All policies drive greedily to reachable known samples. The Monte Carlo planners use the same rollout procedure and batch allocation rule to choose among frontiers. A flat-belief comparison tests the contribution of learning separate sample rates for different terrain types.
 
 ## 2. Rover, map, and mission budget
 
@@ -15,7 +15,7 @@ The environment is a mixed-observability Markov decision process (MOMDP). The ro
 | Map | Drive one cell at a time on a 25 × 25 grid with four-neighbor movement. All cells are traversable. |
 | Terrain | Generate four contiguous regions from each map seed. Rocky, Crater, Basin, and Flat are visible across the map at mission start. |
 | Hazards | Place rough rocks or sand traps first, at a fixed low rate shared across maps. Exclude the starting cell. Entering a hazard costs 2 score points on every visit. |
-| Samples | Assign one rich rate (0.35), one moderate rate (0.15), and two sparse rates (0.02) to terrain types by seeded permutation. On safe cells, draw sample presence independently given the terrain rate. Collecting a sample pays 10 points once. |
+| Samples | Assign one rich rate (0.25), one moderate rate (0.05), and two sparse rates (0.01) to terrain types by seeded permutation. On safe cells, draw sample presence independently given the terrain rate. Collecting a sample pays 10 points once. |
 | Camera | Take an exact reading at mission start and after each move. Reveal cells within Manhattan distance 2 and remember them permanently. |
 | Battery | Start with 100 units. Each move costs 1 unit, including moves onto hazards. Each completed simulation costs $c$ units. Camera readings and belief updates are free. |
 
@@ -37,7 +37,7 @@ The predictive sample probability on a safe cell is $\alpha_z / (\alpha_z + \bet
 2. Keep the reachable frontier with the lowest path cost in each sector. Keep up to four reachable known uncollected samples with the lowest path costs. A path is reachable when its driving steps fit the remaining battery at the decision point.
 3. Combine the two sets. Count a cell that appears in both once and treat it as a sample target. Break equal path costs by row, then column.
 
-This gives at most eight choices. With eight choices, two simulations per choice use 16 of the first 20 simulations. The four remaining visits provide additional observations. Two visits make the sample variance defined, although the estimate can still be noisy.
+This gives at most eight route choices. Up to four frontier choices remain when no known uncollected sample is reachable. With four frontier choices, the first batch gives each choice five visits.
 
 Use A* with a routing weight of 1 for a normal step and 3 for entry onto a known hazard. This weight guides route choice. The battery ledger charges one unit for either step. Plan from the rover’s current observations. The greedy policy picks the nearest candidate sample by path cost. When no sample is available, it picks the nearest frontier waypoint.
 
@@ -47,7 +47,7 @@ Commit to the path to the chosen waypoint. After each move, charge the battery, 
 
 ## 4. One-ply Monte Carlo rollout planning
 
-The planner searches one decision deep. It compares candidates for the **next waypoint** and follows the greedy policy at every later decision in a rollout. This limits search cost and focuses the computation on the current choice.
+If any known uncollected sample is reachable, drive to the nearest one by path cost and spend zero simulations. When no such sample is reachable, consider Monte Carlo planning only if at least two frontier candidates are reachable. The planner compares candidates for the **next frontier waypoint** and follows the greedy policy at every later decision in a rollout.
 
 1. Copy the observed map, collection history, and belief at the decision point. For each terrain type, draw one sample rate from its Beta belief. Draw unseen hazards using the generator’s hazard rate. Draw samples only on the remaining safe cells using the sampled terrain rate. The flat-belief variant draws one rate for all safe cells.
 2. Drive toward the candidate in this imagined world. Give the simulated rover only the observations its camera would reveal. Count the mission points it earns over at most 20 driving steps, subject to its simulated battery and the usual termination rules.
@@ -57,7 +57,7 @@ The rollout horizon is 20 driving moves. Those moves cost one-fifth of the start
 
 ### First batch and affordability
 
-A sole candidate requires zero simulations. With multiple candidates, the planners may buy a batch only if $B_t \ge 1 + 20c$. This reserves one real move and applies even when buying the final batch. When the first batch is unaffordable, use greedy. When a later batch is unaffordable, commit to the candidate with the highest mean return so far.
+A sole frontier candidate requires zero simulations. When the frontier gate permits planning, the planners may buy a batch only if $B_t \ge 1 + 20c$. This reserves one real move and applies even when buying the final batch. When the first batch is unaffordable, use greedy. When a later batch is unaffordable, commit to the candidate with the highest mean return so far.
 
 Distribute the first 20 simulations in round-robin order across all candidates. Use row and column order for reproducible ties. Use only complete batches. Fixed budgets of **20, 60, and 200** allow one, three, and ten batches respectively. Sixty is the multiple of 20 closest to the geometric midpoint of 20 and 200.
 
@@ -99,15 +99,15 @@ It stops at equality and caps the decision at 200 simulations. At $c=0$, a posit
 
 Run each policy at $c \in \{0, 0.005, 0.01, 0.025\}$. At these prices, 200 simulations cost the equivalent of 0, 1, 2, or 5 driving moves.
 
-- **Tune one adaptive threshold.** Sweep $\lambda \in \{0.25, 0.5, 1.0, 2.0, 4.0\}$ on the 15 development maps. Select the value with the highest mean final score, weighting the three positive prices equally. Freeze it across all held-out prices. The units of $\lambda$ are mission points per battery unit. It estimates the value of the driving opportunity lost to planning. At zero price, $\lambda$ has no effect.
+- **Tune one adaptive threshold.** Sweep $\lambda \in \{0.25, 0.5, 1.0, 2.0, 4.0, 8.0\}$ on the 15 development maps. Select the value with the highest mean final score, weighting the three positive prices equally. Freeze it across all held-out prices. The units of $\lambda$ are mission points per battery unit. It estimates the value of the driving opportunity lost to planning. At zero price, $\lambda$ has no effect.
 - **Choose the fixed comparator by price.** On development maps, select the highest-scoring fixed budget separately at each price. Freeze these four choices before testing. Report all three fixed budgets alongside greedy and adaptive stopping.
 - **Pair held-out runs.** Use the same 25 held-out maps and five planner seeds per map at every price. For the primary comparison, subtract the selected fixed policy’s score from the adaptive policy’s score within each pair. Average the seed differences within map. Compute a 95% bootstrap interval by resampling maps with their paired results together. Greedy is deterministic, so its five seed entries share one trajectory.
 - **Test the terrain belief.** At each price, compare the terrain-aware and flat-belief planners at the same development-selected fixed budget. Give them the same observations, candidate rules, and simulation price.
-- **Report resource use.** Show mission score by price and budget, driving and planning battery, samples collected, hazard entries, fraction of the map observed, and number of route decisions. Report the number of candidates, the distribution of simulations per decision, and how often 20 or 200 simulations were affordable. Relate simulation counts to the first batch’s mean-return gap and variance. Measure the shape of the score curve from the trials.
+- **Report resource use.** Show mission score by price and budget, driving and planning battery, samples collected, hazard entries, fraction of the map observed, and number of route decisions. Report the mean number of decisions per episode that bought at least one batch. Report the number of candidates, the distribution of simulations per decision, and how often 20 or 200 simulations were affordable. Relate simulation counts to the first batch’s mean-return gap and variance. Measure the shape of the score curve from the trials.
 
 ### Decision-flip audit
 
-Save decision points from the greedy rover’s held-out trajectories. This gives all planners the same starting states across prices. At each price, include decisions with at least two candidates and enough battery for 200 simulations plus one move. Report how many decisions qualify. The audit describes decisions encountered by greedy.
+Save decision points from the greedy rover’s held-out trajectories. This gives all planners the same starting states across prices. At each price, include decisions with no reachable known uncollected sample, at least two reachable frontier candidates, and enough battery for 200 simulations plus one move. Report how many decisions qualify. The audit describes decisions encountered by greedy.
 
 1. Restore the saved state. Record the waypoint selected after the first 20 simulations. Continue the same simulation sequence to 200 and record the second choice.
 2. Fork the original mission at the saved state. Charge $20c$ in one branch and $200c$ in the other. Execute each branch’s recorded waypoint on the same true map. Use greedy at every subsequent decision.
@@ -119,8 +119,8 @@ Save decision points from the greedy rover’s held-out trajectories. This gives
 | Stage | Deliverable and check |
 | --- | --- |
 | Week 1 · Simulator and belief | Implement generation, camera observations, belief updates, pathfinding, frontier sectors, and greedy navigation. Verify the 13-cell interior footprint and five-cell gain on a straight interior step. Verify hazard exclusion, sample collection once, and one belief update per safe cell. |
-| Week 2 · Planners and calibration | Implement the common rollout procedure and batch rules. Test duplicate candidates, two visits per candidate, zero variance, threshold equality, exact batch affordability, and the one-move reserve. Check that a simulated rover cannot inspect unseen cells. Tune and freeze the development choices. |
+| Week 2 · Planners and calibration | Implement the common rollout procedure, frontier gate, and batch rules. Test zero simulations for a reachable known sample, duplicate candidates, at least two visits per candidate, zero variance, threshold equality, exact batch affordability, and the one-move reserve. Check that a simulated rover cannot inspect unseen cells. Tune and freeze the development choices. |
 | Week 3 · Evaluation and replay | Run paired held-out missions. Verify the battery ledger and that fixed and adaptive planners given the same seed make identical allocations until one stops. Reproduce the saved 20-simulation choice from the 200-simulation trace. Generate the score, resource, and decision plots. |
 | Weeks 3–4 · Interactive demo | Show Fixed-200 and adaptive stopping side by side on the same map. Display the safe-cell sample belief by terrain, battery spent driving and planning, and estimated batch VOI against its price at each decision. |
 
-Stretch goals are a gate that can skip the first batch on an obvious choice, and a separate RockSample comparison with AdaOPS under matched computation budgets.
+Stretch goals are a rule that can skip the first batch on an obvious frontier choice and a separate RockSample comparison with AdaOPS under matched computation budgets.

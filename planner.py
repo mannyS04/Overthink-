@@ -55,6 +55,17 @@ class Planner:
         self.flat_belief = flat_belief
         self.rng = random.Random(planner_seed)
 
+    def rollout_skip_reason(self, choices, battery):
+        if self.cap == 0:
+            return "greedy"
+        if any(waypoint.sample for waypoint in choices):
+            return "reachable_sample"
+        if len(choices) < 2:
+            return "sole_candidate" if choices else "no_candidates"
+        if battery < 1 + BATCH * self.price:
+            return "unaffordable"
+        return None
+
     def decide(self, choices, battery, simulate):
         choices = sorted(choices, key=lambda w: w.cell)
         battery = Decimal(str(battery))
@@ -63,9 +74,9 @@ class Planner:
                    affordable_200=battery >= 1 + CAP * self.price,
                    first_batch_gap=None, first_batch=None, first_batch_all_zero_variance=None,
                    final_estimates=None)
-        if self.cap == 0 or len(choices) == 1 or not log["affordable_20"]:
-            log["stop"] = ("greedy" if self.cap == 0 else
-                           "sole_candidate" if len(choices) == 1 else "unaffordable")
+        skip = self.rollout_skip_reason(choices, battery)
+        if skip is not None:
+            log["stop"] = skip
             return greedy(choices), log
 
         stats = [Stats() for _ in choices]

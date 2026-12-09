@@ -76,7 +76,7 @@ class Mission:
             if not choices:
                 break
             simulate = None
-            if self.planner.cap and len(choices) > 1 and self.battery >= 1 + 20 * self.planner.price:
+            if self.planner.rollout_skip_reason(choices, self.battery) is None:
                 simulate = Rollouts(self.belief, self.collected, self.position, self.battery,
                                     self.planner.flat_belief)
             waypoint, record = self.planner.decide(choices, self.battery, simulate)

@@ -17,7 +17,7 @@ from simulation import run_seed
 MAPS = range(15)
 SEEDS = range(5)
 PRICES = ("0", "0.005", "0.01", "0.025")
-THRESHOLDS = (0.25, 0.5, 1.0, 2.0, 4.0)
+THRESHOLDS = (0.25, 0.5, 1.0, 2.0, 4.0, 8.0)
 BUDGETS = (20, 60, 200)
 
 
@@ -71,10 +71,13 @@ def summarize(rows):
         policy, price, threshold = key
         score = sum(r["score"] for r in group)
         scores[key] = score
+        counts = {k: sum(r[k] for r in group) for k in
+                  ("decisions", "first_batches", "zero_first_batches", "zero_stopped_at_20",
+                   "simulations")}
         metrics.append(dict(policy=policy, price=price, threshold=threshold, episodes=len(group),
-                            mean_score=score/len(group), **{k: sum(r[k] for r in group) for k in
-                            ("decisions", "first_batches", "zero_first_batches", "zero_stopped_at_20",
-                             "simulations")}))
+                            mean_score=score/len(group),
+                            mean_planning_decisions_per_episode=counts["first_batches"]/len(group),
+                            **counts))
     totals = {v: sum(scores["adaptive", p, v] for p in PRICES[1:]) for v in THRESHOLDS}
     best = max(THRESHOLDS, key=totals.get)
     fixed = {p: max(BUDGETS, key=lambda b: scores[f"fixed-{b}", p, None]) for p in PRICES}

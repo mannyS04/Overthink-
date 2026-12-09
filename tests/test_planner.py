@@ -10,7 +10,7 @@ from unittest.mock import patch
 from calibrate import run_block
 from gridworld import Environment, Feature, SIZE, START, generate_map
 from navigation import Route, Waypoint, candidates, greedy
-from planner import Planner, Stats, batch_value
+from planner import POLICIES, Planner, Stats, batch_value
 from rollout import COLLECTED, FEATURES, Rollouts, index
 from simulation import Mission, run_seed
 
@@ -33,23 +33,53 @@ class BatchTests(unittest.TestCase):
             self.assertEqual(decision["affordable_200"], decision["battery_before"] >= 6)
 
     def test_first_batch_visits_in_row_column_order(self):
-        choices = waypoints(8)
+        choices = waypoints(4)
         visits = []
         def simulate(w, seed):
             visits.append(w.cell)
             return 0
         best, log = Planner("fixed-20").decide(choices[::-1], 100, simulate)
-        self.assertEqual(visits, [w.cell for w in choices] * 2 + [w.cell for w in choices[:4]])
+        self.assertEqual(visits, [w.cell for w in choices] * 5)
         self.assertEqual(best, choices[0])
         self.assertTrue(all(s["visits"] >= 2 for s in log["first_batch"]))
 
-    def test_duplicate_frontier_sample_receives_one_allocation(self):
+    def test_duplicate_frontier_sample_is_a_sample_target(self):
         rover = Mission(Environment(generate_map(0).terrain, frozenset(), frozenset({(10, 12)})))
         choices = candidates(START, 100, rover.belief, set())
         self.assertEqual(len(choices), len({w.cell for w in choices}))
         self.assertTrue(next(w for w in choices if w.cell == (10, 12)).sample)
-        _, log = Planner("fixed-20").decide(choices, 100, lambda w, s: 0)
-        self.assertEqual(len([r for r in log["first_batch"] if r["cell"] == (10, 12)]), 1)
+        waypoint, log = Planner("fixed-20").decide(choices, 100, None)
+        self.assertEqual(waypoint.cell, (10, 12))
+        self.assertEqual(log["stop"], "reachable_sample")
+        self.assertEqual(log["simulations_bought"], 0)
+
+    def test_all_policies_drive_to_nearest_reachable_sample_without_rollouts(self):
+        terrain = generate_map(0).terrain
+        nearer, farther = (12, 11), (12, 14)
+        for policy in POLICIES:
+            with self.subTest(policy=policy), patch("simulation.Rollouts") as rollouts:
+                world = Environment(terrain, frozenset(), frozenset({nearer, farther}))
+                rover = Mission(world, Planner(policy, price="0.005"))
+                rover.battery = 2
+                choices = candidates(START, rover.battery, rover.belief, set())
+                self.assertGreaterEqual(sum(not w.sample for w in choices), 2)
+                result = rover.run()
+                decision = result.decision_log[0]
+                self.assertTrue(decision["affordable_20"])
+                self.assertEqual(decision["waypoint"], nearer)
+                self.assertEqual(decision["simulations_bought"], 0)
+                self.assertIsNone(decision["first_batch"])
+                self.assertEqual(result.planning_battery, 0)
+                rollouts.assert_not_called()
+
+    def test_known_unreachable_sample_allows_frontier_rollouts(self):
+        world = Environment(generate_map(0).terrain, frozenset(), frozenset({(0, 0)}))
+        rover = Mission(world, Planner("fixed-20"))
+        rover.belief.observe({(0, 0): Feature.SAMPLE})
+        choices = candidates(START, 2, rover.belief, set())
+        waypoint, log = rover.planner.decide(choices, 2, lambda wp, seed: 0)
+        self.assertFalse(waypoint.sample)
+        self.assertEqual(log["simulations_bought"], 20)
 
     def test_exact_first_and_later_batch_reserve(self):
         planner = Planner("fixed-200", price="0.005")
@@ -122,7 +152,8 @@ class BatchTests(unittest.TestCase):
             self.assertGreaterEqual(d["battery_before"] - 0.005*d["simulations_bought"], 1 - 1e-10)
 
     def test_real_route_stops_when_only_reserved_move_remains(self):
-        rover = Mission(generate_map(1), Planner("fixed-200", price="0.05"))
+        world = Environment(generate_map(1).terrain, frozenset(), frozenset())
+        rover = Mission(world, Planner("fixed-200", price="0.05"))
         rover.battery = 2
         result = rover.run()
         self.assertEqual((result.driving_battery, result.planning_battery, result.battery), (1, 1, 0))

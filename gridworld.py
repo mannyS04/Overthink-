@@ -81,7 +81,7 @@ def generate_map(seed: int) -> Environment:
     terrain = terrain_regions(rng)
     cells = [(r, c) for r in range(SIZE) for c in range(SIZE)]
     hazards = frozenset(cell for cell in cells if cell != START and rng.random() < HAZARD_RATE)
-    rates = dict(zip(Terrain, rng.sample((0.35, 0.15, 0.02, 0.02), len(Terrain))))
+    rates = dict(zip(Terrain, rng.sample((0.25, 0.05, 0.01, 0.01), len(Terrain))))
     samples = frozenset((r, c) for r, c in cells
                         if (r, c) not in hazards and rng.random() < rates[terrain[r][c]])
     return Environment(terrain, hazards, samples)
