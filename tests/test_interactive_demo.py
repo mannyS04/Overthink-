@@ -4,10 +4,12 @@ import unittest
 from unittest.mock import patch
 
 from gridworld import START
-from interactive_demo import ARCHIVE, GRID_VIEW, HELD_OUT, PAIR_VIEW
+from interactive_demo import ARCHIVES, ARCHIVE_NAMES, DEFAULT_ARCHIVE, GRID_VIEW, HELD_OUT, PAIR_VIEW
 from interactive_demo import Comparison, FROZEN, POLICIES, ReplayArchive, new_runs
 from planner import BATCH, Stats, batch_value
 from simulation import run_seed
+
+ARCHIVE = ARCHIVES[DEFAULT_ARCHIVE]
 
 
 class DemoTests(unittest.TestCase):
@@ -81,7 +83,7 @@ class WindowSmokeTests(unittest.TestCase):
         except tk.TclError as exc:
             self.skipTest(f"Tk display unavailable: {exc}")
         self.addCleanup(root.destroy)
-        app = Comparison(root, 100000, mode=HELD_OUT)
+        app = Comparison(root, 100099, mode=HELD_OUT)
         root.update_idletasks()
         with patch("simulation.Rollouts", side_effect=AssertionError("Replay used new rollouts")):
             self.assertEqual(app.pair, ["fixed-20", "adaptive"])
@@ -139,6 +141,42 @@ class WindowSmokeTests(unittest.TestCase):
         app.mode.set("Development")
         app.change_mode()
         self.assertEqual(len(app.panels), 2)
+
+    @unittest.skipUnless(all((p / "summary.json").is_file() for p in ARCHIVES.values()),
+                         "Both local Week 3 archives required")
+    def test_switch_archives_and_verify_saved_battery_ledgers(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk display unavailable: {exc}")
+        self.addCleanup(root.destroy)
+        app = Comparison(root, 100099, price="0.005", mode=HELD_OUT)
+        self.assertEqual(app.archive.directory, ARCHIVE)
+        with patch("simulation.Rollouts", side_effect=AssertionError("Replay used new rollouts")):
+            for key, seed in (("100", 100099), ("25", 100000)):
+                app.archive_selector.set(ARCHIVE_NAMES[key])
+                app.archive_selector.event_generate("<<ComboboxSelected>>")
+                self.assertEqual(app.archive.directory, ARCHIVES[key])
+                self.assertEqual(app.settings, (seed, 0, Decimal("0.005")))
+                self.assertEqual(tuple(map(int, app.map_selector["values"])), tuple(app.archive.map_seeds))
+                self.assertEqual(tuple(map(int, app.seed_selector["values"])), tuple(app.archive.planner_seeds))
+                self.assertEqual(app.price_selector["values"], tuple(app.archive.prices))
+                self.assertIn(f"Replay · {ARCHIVE_NAMES[key]}", app.status.cget("text"))
+                with patch.object(app, "render"):
+                    for _ in range(205):
+                        if not app.advance():
+                            break
+                self.assertTrue(all(run.finished for run in app.runs), app.status.cget("text"))
+                for run in app.runs:
+                    mission = run.mission
+                    actual = mission.score, mission.moves, mission.planning_battery, mission.battery
+                    saved = tuple(Decimal(str(run.episode[field])) for field in
+                                  ("score", "driving_battery", "planning_battery", "battery"))
+                    self.assertEqual(actual, saved)
+                    self.assertEqual(sum(actual[1:]), 100)
+                if key == "100":
+                    self.assertEqual([(r.mission.score, r.mission.moves) for r in app.runs],
+                                     [(338, 99), (338, 97)])
 
     @unittest.skipUnless((ARCHIVE / "summary.json").is_file(), "Local Week 3 archive required")
     def test_archive_mismatch_is_reported_at_decision(self):

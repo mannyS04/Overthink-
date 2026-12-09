@@ -1,10 +1,14 @@
 """Week 3 checks on development and synthetic states."""
 from decimal import Decimal
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from decision_audit import audit_decision, finish_branch, first_batch_choice, replay_policy
-from evaluate import greedy_log, load_settings, verify_episode
+from evaluate import (EXPANDED, EXPANDED_OUTPUT, FRESH, HELD_OUT, greedy_log,
+                      load_settings, prepare_expanded_output, verify_episode)
 from gridworld import Environment, generate_map
 from navigation import candidates
 from planner import Planner
@@ -16,6 +20,34 @@ def empty_mission():
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_expanded_split_excludes_development_and_reuses_only_original_test_seeds(self):
+        frozen = load_settings(EXPANDED)
+        self.assertEqual(EXPANDED, tuple(range(100_000, 100_100)))
+        self.assertEqual(EXPANDED, HELD_OUT + FRESH)
+        self.assertEqual(len(FRESH), 75)
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            load_settings(EXPANDED + (frozen["development_map_seeds"][0],))
+
+    def test_expanded_output_requires_fresh_seeds_and_rejects_different_runs(self):
+        with TemporaryDirectory() as directory:
+            results = Path(directory).resolve()
+            original = results / "week3"
+            original.mkdir()
+            (original / "summary.json").write_text(json.dumps({"map_seeds": HELD_OUT}))
+            destination = results / EXPANDED_OUTPUT.name
+            with self.assertRaisesRegex(ValueError, "must write"):
+                prepare_expanded_output(original, "one", results=results)
+            existing = original / "map-100099.json.gz"
+            existing.touch()
+            with self.assertRaisesRegex(ValueError, "already appear"):
+                prepare_expanded_output(destination, "one", results=results)
+            self.assertFalse(destination.exists())
+            existing.unlink()
+            prepare_expanded_output(destination, "one", results=results)
+            prepare_expanded_output(destination, "one", results=results)
+            with self.assertRaisesRegex(ValueError, "different run"):
+                prepare_expanded_output(destination, "two", results=results)
+
     def test_frozen_settings_and_episode_ledgers(self):
         settings = load_settings()
         for price in settings["fixed_budget_by_price"]:

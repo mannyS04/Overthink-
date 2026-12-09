@@ -126,6 +126,11 @@ def export_results(output, paths, details, policies):
     rng = random.Random(BOOTSTRAP_SEED)
     indices = [rng.choices(range(len(maps)), k=len(maps)) for _ in range(BOOTSTRAPS)]
     metrics, comparisons, map_differences = [], [], []
+    fresh_maps = details.get("fresh_map_seeds", ())
+    fresh_positions = [i for i, seed in enumerate(maps) if seed in fresh_maps]
+    fresh_comparisons = []
+    fresh_indices = [rng.choices(range(len(fresh_maps)), k=len(fresh_maps))
+                     for _ in range(BOOTSTRAPS)] if fresh_maps else []
     for price in prices:
         baseline = f"fixed-{fixed_budgets[price]}"
         for policy in policies:
@@ -139,6 +144,12 @@ def export_results(output, paths, details, policies):
             lo, hi = interval(diffs, indices)
             comparisons.append(dict(price=price, policy=lhs, comparator=rhs,
                                     mean_difference=mean(diffs), ci95_lower=lo, ci95_upper=hi))
+            if fresh_maps:
+                fresh_diffs = [diffs[i] for i in fresh_positions]
+                lo, hi = interval(fresh_diffs, fresh_indices)
+                fresh_comparisons.append(dict(price=price, policy=lhs, comparator=rhs,
+                                              mean_difference=mean(fresh_diffs),
+                                              ci95_lower=lo, ci95_upper=hi))
             map_differences.extend(dict(price=price, policy=lhs, comparator=rhs, map_seed=m,
                                         mean_seed_difference=d) for m, d in zip(maps, diffs))
 
@@ -146,6 +157,9 @@ def export_results(output, paths, details, policies):
     report = dict(**details, episodes=len(episode_rows), bootstrap_resamples=BOOTSTRAPS,
                   bootstrap_seed=BOOTSTRAP_SEED, policy_metrics=metrics,
                   paired_score_differences=comparisons, decision_flip_audit=audits)
+    if fresh_maps:
+        report["fresh_paired_score_differences"] = fresh_comparisons
+        write_csv(output / "fresh_paired_score_differences.csv", fresh_comparisons)
     write_json(output / "summary.json", report)
     write_csv(output / "episodes.csv", episode_rows)
     write_csv(output / "paired_score_differences.csv", comparisons)
@@ -183,6 +197,15 @@ def markdown_report(report, trace):
     for row in report["paired_score_differences"]:
         lines.append(f"| {row['price']} | {row['policy']} − {row['comparator']} | "
                      f"{row['mean_difference']:+.2f} | [{row['ci95_lower']:+.2f}, {row['ci95_upper']:+.2f}] |")
+    if "fresh_paired_score_differences" in report:
+        lines += ["", f"## Replication on {len(report['fresh_map_seeds'])} fresh maps", "",
+                  "The full estimate above includes the original 25 maps. The table below uses "
+                  "only seeds 100025–100099.", "",
+                  "| Price | Policy − comparator | Mean difference | 95% CI |",
+                  "|---:|---|---:|---:|"]
+        for row in report["fresh_paired_score_differences"]:
+            lines.append(f"| {row['price']} | {row['policy']} − {row['comparator']} | "
+                         f"{row['mean_difference']:+.2f} | [{row['ci95_lower']:+.2f}, {row['ci95_upper']:+.2f}] |")
     lines += ["", "## Decision-flip audit", "",
               "Each qualifying Greedy decision has five replays, one per planner seed. Changes in "
               "score are the 200-rollout branch minus the 20-rollout branch.", "",

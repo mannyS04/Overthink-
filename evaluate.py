@@ -1,12 +1,14 @@
-"""Run the frozen Week 3 experiment on 25 held-out maps."""
+"""Run the frozen rover experiment on the initial or expanded held-out set."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import csv
 from decimal import Decimal
 import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
 import platform
+import re
 
 from build_rollout import LIBRARY, ROOT
 from decision_audit import audit_decision, check_ledger, frontier_decision
@@ -17,12 +19,17 @@ from rollout import HORIZON
 from simulation import Mission, run_seed
 
 HELD_OUT = tuple(range(100_000, 100_025))
+EXPANDED = tuple(range(100_000, 100_100))
+FRESH = EXPANDED[len(HELD_OUT):]
+RESULTS = ROOT / "results"
+INITIAL_OUTPUT = RESULTS / "week3"
+EXPANDED_OUTPUT = RESULTS / "week3-expanded-100"
 PRICES = ("0", "0.005", "0.01", "0.025")
 MAIN = ("greedy", "fixed-20", "fixed-60", "fixed-200", "adaptive")
 ABLATIONS = ("flat-belief", "posterior-mean")
 
 
-def load_settings():
+def load_settings(maps=HELD_OUT):
     path = ROOT / "calibration" / "frozen_settings.json"
     frozen = json.loads(path.read_text(encoding="utf8"))
     expected = {"0": 200, "0.005": 20, "0.01": 20, "0.025": 20}
@@ -30,9 +37,66 @@ def load_settings():
             or frozen["planner_seeds"] != list(range(5))
             or (frozen["horizon"], frozen["batch_size"], frozen["cap"]) != (HORIZON, BATCH, CAP)):
         raise ValueError("Week 2 settings differ from the frozen evaluation protocol")
-    if set(HELD_OUT) & set(frozen["development_map_seeds"]):
+    if set(maps) & set(frozen["development_map_seeds"]):
         raise ValueError("Development and held-out seeds overlap")
     return frozen
+
+
+def prior_map_seeds(results, output):
+    """Read seed identifiers from archived manifests, episode tables and block names."""
+    seeds = set()
+    for path in results.rglob("*"):
+        if not path.is_file() or path.is_relative_to(output):
+            continue
+        block = re.fullmatch(r"map-(\d+)(?:-seed-\d+)?\.json(?:l)?(?:\.gz)?", path.name)
+        if block:
+            seeds.add(int(block[1]))
+        elif path.suffix == ".json":
+            record = json.loads(path.read_text(encoding="utf-8-sig"))
+            if isinstance(record, dict):
+                for name in ("map_seeds", "development_map_seeds"):
+                    seeds.update(record.get(name, []))
+                if "map_seed" in record:
+                    seeds.add(record["map_seed"])
+        elif path.suffix == ".csv":
+            with path.open(newline="", encoding="utf-8-sig") as stream:
+                rows = csv.DictReader(stream)
+                if "map_seed" in (rows.fieldnames or ()):
+                    seeds.update(int(row["map_seed"]) for row in rows)
+    return seeds
+
+
+def prepare_expanded_output(output, run_id, *, results=RESULTS):
+    if output != results.resolve() / EXPANDED_OUTPUT.name:
+        raise ValueError(f"Expanded evaluation must write to {results / EXPANDED_OUTPUT.name}")
+    overlap = set(FRESH) & prior_map_seeds(results.resolve(), output)
+    if overlap:
+        raise ValueError(f"Fresh held-out map seeds already appear in prior results: {sorted(overlap)}")
+    marker = output / "run_manifest.json"
+    if output.exists() and any(output.iterdir()):
+        if not marker.is_file() or json.loads(marker.read_text(encoding="utf8")) != {
+                "run_id": run_id, "map_seeds": list(EXPANDED)}:
+            raise ValueError("Expanded output already contains a different run")
+    else:
+        output.mkdir(parents=True, exist_ok=True)
+        with marker.open("x", encoding="utf8") as stream:
+            json.dump(dict(run_id=run_id, map_seeds=EXPANDED), stream)
+
+
+def compare_initial_run(blocks, archive=INITIAL_OUTPUT):
+    manifest = json.loads((archive / "summary.json").read_text(encoding="utf8"))
+    old_blocks = archive / manifest["block_directory"]
+    if tuple(manifest["map_seeds"]) != HELD_OUT:
+        raise ValueError("Initial archive does not contain the expected 25 held-out seeds")
+    mismatches = []
+    for seed in HELD_OUT:
+        name = f"map-{seed}.json.gz"
+        with gzip.open(old_blocks / name, "rt", encoding="utf8") as old:
+            with gzip.open(blocks / name, "rt", encoding="utf8") as new:
+                if json.load(old) != json.load(new):
+                    mismatches.append(seed)
+    return dict(maps_compared=len(HELD_OUT), mismatched_map_seeds=mismatches,
+                archive_run_id=manifest["run_id"])
 
 
 def verify_episode(result, price):
@@ -120,10 +184,10 @@ def run_map(output, map_seed, frozen):
     return path
 
 
-def provenance(frozen):
+def provenance(frozen, maps=HELD_OUT):
     sources = ("evaluate.py", "evaluation_report.py", "decision_audit.py", "gridworld.py", "belief.py",
                "navigation.py", "simulation.py", "planner.py", "rollout.py", "rollout.cpp")
-    details = dict(map_seeds=HELD_OUT, frozen=frozen, prices=PRICES, python=platform.python_version(),
+    details = dict(map_seeds=maps, frozen=frozen, prices=PRICES, python=platform.python_version(),
                    source_hashes={name: sha256((ROOT / name).read_bytes()).hexdigest() for name in sources},
                    library_hash=sha256(LIBRARY.read_bytes()).hexdigest())
     run_id = sha256(json.dumps(details, sort_keys=True).encode()).hexdigest()[:16]
@@ -133,20 +197,34 @@ def provenance(frozen):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=6)
-    parser.add_argument("--output", type=Path, default=ROOT / "results" / "week3")
+    parser.add_argument("--map-set", choices=("initial", "expanded"), default="initial")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    frozen = load_settings()
-    run_id, details = provenance(frozen)
-    output = args.output.resolve()
+    expanded = args.map_set == "expanded"
+    maps = EXPANDED if expanded else HELD_OUT
+    frozen = load_settings(maps)
+    run_id, details = provenance(frozen, maps)
+    output = (args.output or (EXPANDED_OUTPUT if expanded else INITIAL_OUTPUT)).resolve()
+    if expanded:
+        prepare_expanded_output(output, run_id)
+        details["fresh_map_seeds"] = FRESH
+    else:
+        protected = EXPANDED_OUTPUT.resolve()
+        if output.is_relative_to(protected):
+            raise ValueError("Initial evaluation cannot write to the expanded output folder")
     blocks = output / "runs" / run_id
     blocks.mkdir(parents=True, exist_ok=True)
-    print(f"Held-out run {run_id} | {len(HELD_OUT)} maps | {args.workers} workers", flush=True)
+    print(f"Held-out run {run_id} | {len(maps)} maps | {args.workers} workers", flush=True)
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        jobs = [pool.submit(run_map, blocks, seed, frozen) for seed in HELD_OUT]
+        jobs = [pool.submit(run_map, blocks, seed, frozen) for seed in maps]
         paths = []
         for done, job in enumerate(as_completed(jobs), 1):
             paths.append(job.result())
             print(f"Completed {done}/{len(jobs)} maps", flush=True)
+    if expanded:
+        details["initial_archive_comparison"] = compare_initial_run(blocks)
+        if details["initial_archive_comparison"]["mismatched_map_seeds"]:
+            raise ValueError(f"Rerun differs from initial archive: {details['initial_archive_comparison']}")
     export_results(output, sorted(paths), details=dict(details, run_id=run_id, workers=args.workers,
                                                         block_directory=blocks.relative_to(output).as_posix()),
                    policies=MAIN + ABLATIONS)

@@ -15,13 +15,16 @@ python interactive_demo.py --seed 2 --planner-seed 0 --price 0.010
 
 Choose a development map, planner seed, and price. Press Enter after typing a seed. Step advances each rover by one route decision or one driving move. Play advances both until you pause or both missions end. Reset restores the selected run and its initial camera readings.
 
-Select **Held-out replay** in the same window to compare any two archived Week 3 policies. You can also open that mode directly.
+Select **Held-out replay** to open the 100-map evaluation. The status line identifies the archive and marks the run as replay. Use **Archive** to switch to the original 25-map evaluation.
 
 ```powershell
-.\run_interactive_demo.cmd --held-out
+.\run_interactive_demo.cmd --held-out --seed 100025 --planner-seed 0 --price 0.005
+.\run_interactive_demo.cmd --held-out --archive 25
 ```
 
-Use **Left rover** and **Right rover** to pick policies that share a map, planner seed, and price. Switch to **All seven** for the full grid, where clicking a map or **Inspect** shows that rover’s latest decision and saved estimates. Changing a selection restarts playback. This mode reads the local Week 3 summary and compressed map logs from `results/week3/` and reconstructs driving and camera observations from saved waypoints and charges. Replay requires the archive but does not need the rollout library.
+The first command opens Fixed-20 and Adaptive on the replay used in the presentation. Both finish at 138 points. Fixed-20 spends 97 units driving and 3.0 planning, with 0 left. Adaptive spends 94 driving and 4.7 planning, with 1.3 left.
+
+Use **Left rover** and **Right rover** to pick policies that share a map, planner seed, and price. Switch to **All seven** for the full grid. Click a map or **Inspect** to see that rover’s latest decision and saved estimates. Changing a selection restarts playback. Replay reads `results/week3-expanded-100/` or `results/week3/` and reconstructs driving and camera observations from saved waypoints and charges. Replay runs without the rollout library.
 
 Bright cells show each rover’s camera memory. The white outline marks its current camera footprint. The solid line shows the driven route, and the dashed line shows the remaining planned path. The decision panel holds the terrain estimates and frontier candidates from the most recent decision. Each batch row shows cumulative rollouts bought and the largest estimated value of another batch, in mission points. Only Adaptive uses the displayed threshold to stop.
 
@@ -72,6 +75,8 @@ python -m unittest discover -v
 python evaluate.py --workers 12
 python plot_evaluation.py
 ```
+
+For the expanded evaluation, run `python evaluate.py --map-set expanded --workers 12`, then run `python plot_evaluation.py results/week3-expanded-100/summary.json`. It uses map seeds 100000–100099 and reports a replication estimate for the 75 fresh maps (100025–100099). The evaluator checks for seed overlap and compares the rerun of the original 25 maps with the archived Week 3 records.
 
 The plotting command needs Matplotlib. With uv, run it with `uv run --no-project --no-python-downloads --with matplotlib==3.11.2 python -B plot_evaluation.py`.
 

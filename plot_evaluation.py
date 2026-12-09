@@ -45,7 +45,8 @@ def score_figure(report):
     metrics = {(r["policy"], r["price"]): r for r in report["policy_metrics"]}
     fig, ax = plt.subplots(figsize=(8.4, 5.3))
     fig.subplots_adjust(left=0.11, right=0.96, bottom=0.23, top=0.82)
-    title(fig, "Mission score by planning price", "Map-level means and 95% bootstrap intervals across 25 held-out maps")
+    title(fig, "Mission score by planning price",
+          f"Map-level means and 95% bootstrap intervals across {len(report['map_seeds'])} held-out maps")
     for policy, marker, offset in zip(POLICIES, MARKERS, np.linspace(-0.00046, 0.00046, 5)):
         group = [metrics[policy, p] for p in prices]
         y = np.array([r["mean_score"] for r in group])

@@ -17,7 +17,10 @@ PRICES = ("0", "0.005", "0.010", "0.025")
 POLICIES = ("fixed-200", "adaptive")
 REPLAY_POLICIES = ("greedy", "fixed-20", "fixed-60", "fixed-200", "adaptive", "flat-belief", "posterior-mean")
 PAIR_VIEW, GRID_VIEW = "Two rovers", "All seven"
-ARCHIVE = Path(__file__).parent / "results/week3"
+ARCHIVE_NAMES = {"100": "100-map evaluation", "25": "25-map evaluation"}
+ARCHIVES = {key: Path(__file__).parent / "results" / folder for key, folder in
+            (("100", "week3-expanded-100"), ("25", "week3"))}
+DEFAULT_ARCHIVE = "100"
 DEVELOPMENT, HELD_OUT = "Development", "Held-out replay"
 STOPS = {"cap": "Rollout cap reached", "threshold": "Batch VOI at or below threshold",
          "greedy": "Greedy waypoint selection",
@@ -119,9 +122,13 @@ class ReplayArchive:
         self.summary = json.loads((directory / "summary.json").read_text(encoding="utf8"))
         self.map_seeds = self.summary["map_seeds"]
         self.planner_seeds = self.summary["frozen"]["planner_seeds"]
+        self.prices = self.summary["prices"]
+        self.policies = tuple(dict.fromkeys(row["policy"] for row in self.summary["policy_metrics"]))
+        if set(self.policies) != set(REPLAY_POLICIES):
+            raise ValueError("The archive summary must describe all seven policies.")
 
     def price_label(self, price):
-        label = next((p for p in self.summary["prices"] if Decimal(p) == price), None)
+        label = next((p for p in self.prices if Decimal(p) == price), None)
         if label is None:
             raise ValueError("Select a planning price recorded in the archive.")
         return label
@@ -134,9 +141,10 @@ class ReplayArchive:
         threshold = self.summary["frozen"]["adaptive_lambda"]
         names = ("Greedy", "Fixed-20", "Fixed-60", "Fixed-200", f"Adaptive (λ = {threshold:g})",
                  f"Flat Belief ({fixed})", f"Posterior Mean ({fixed})")
-        return dict(zip(REPLAY_POLICIES, names))
+        by_policy = dict(zip(REPLAY_POLICIES, names))
+        return {policy: by_policy[policy] for policy in self.policies}
 
-    def runs(self, map_seed, planner_seed, price, policies=REPLAY_POLICIES):
+    def runs(self, map_seed, planner_seed, price, policies=None):
         if map_seed not in self.map_seeds or planner_seed not in self.planner_seeds:
             raise ValueError("Select a map and planner seed recorded in the archive.")
         label = self.price_label(price)
@@ -145,11 +153,13 @@ class ReplayArchive:
             episodes = [e for e in json.load(stream)["episodes"]
                         if e["planner_seed"] == planner_seed and e["price"] == label]
         by_policy = {e["policy"]: e for e in episodes}
-        if len(episodes) != len(REPLAY_POLICIES) or set(by_policy) != set(REPLAY_POLICIES):
+        if len(episodes) != len(self.policies) or set(by_policy) != set(self.policies):
             raise ValueError("The archive must contain one episode for each of the seven policies.")
         frozen = self.summary["frozen"]
         fixed = self.fixed_policy(price)
         names = self.policy_names(price)
+        if policies is None:
+            policies = self.policies
         runs = []
         for policy in policies:
             episode = by_policy[policy]
@@ -350,7 +360,8 @@ class RoverPanel(tk.Frame):
         c.create_oval(x-d,y-d,x+d,y+d,fill=self.accent,outline=BG,width=2)
 
 class Comparison:
-    def __init__(self, root, map_seed=2, planner_seed=0, price="0.010", *, mode=DEVELOPMENT):
+    def __init__(self, root, map_seed=2, planner_seed=0, price="0.010", *,
+                 mode=DEVELOPMENT, archive=DEFAULT_ARCHIVE):
         self.root = root
         root.title("Rover comparison")
         root.configure(bg=BG)
@@ -365,6 +376,7 @@ class Comparison:
         self.grid_view = False
         self.replay_panels = False
         self.mode = tk.StringVar(root, mode)
+        self.archive_name = tk.StringVar(root, ARCHIVE_NAMES[archive])
         self.map_seed = tk.StringVar(root, str(map_seed))
         self.seed = tk.StringVar(root, str(planner_seed))
         self.price = tk.StringVar(root, price)
@@ -392,6 +404,8 @@ class Comparison:
                 self.map_selector = selector
             elif variable is self.seed:
                 self.seed_selector = selector
+            else:
+                self.price_selector = selector
         self.reset_button = ttk.Button(controls, text="Reset", command=self.reset)
         self.reset_button.pack(side="right")
         self.step_button = ttk.Button(controls, text="Step", command=self.step)
@@ -399,6 +413,11 @@ class Comparison:
         self.play_button = ttk.Button(controls, text="Play", command=self.toggle)
         self.play_button.pack(side="right")
         self.replay_controls = tk.Frame(root, bg=BG, padx=16)
+        label(self.replay_controls, "Archive", bg=BG, color=MUTED).pack(side="left", padx=(0, 4))
+        self.archive_selector = ttk.Combobox(self.replay_controls, textvariable=self.archive_name,
+                                             values=list(ARCHIVE_NAMES.values()), state="readonly", width=20)
+        self.archive_selector.pack(side="left", padx=(0, 12))
+        self.archive_selector.bind("<<ComboboxSelected>>", self.change_mode)
         self.view = tk.StringVar(root, PAIR_VIEW)
         view_selector = ttk.Combobox(self.replay_controls, textvariable=self.view,
                                      values=(PAIR_VIEW, GRID_VIEW), state="readonly", width=12)
@@ -433,16 +452,23 @@ class Comparison:
             self.replay_controls.pack(fill="x", before=self.area, pady=(8, 0))
         else:
             self.replay_controls.pack_forget()
-        if replay and self.archive is None:
+        if replay:
+            key = next(key for key, name in ARCHIVE_NAMES.items() if name == self.archive_name.get())
             try:
-                self.archive = ReplayArchive(ARCHIVE)
+                if self.archive is None or self.archive.directory != ARCHIVES[key]:
+                    self.archive = ReplayArchive(ARCHIVES[key])
             except (OSError, ValueError, KeyError):
-                self.fail("Week 3 replay archive unavailable. See README.md.")
+                self.archive = None
+                self.fail(f"Replay · {self.archive_name.get()} unavailable. See README.md.")
                 return
         maps = self.archive.map_seeds if replay else FROZEN["development_map_seeds"]
         seeds = self.archive.planner_seeds if replay else FROZEN["planner_seeds"]
+        prices = self.archive.prices if replay else PRICES
         self.map_selector.config(values=maps)
         self.seed_selector.config(values=seeds, state="readonly" if replay else "normal")
+        self.price_selector.config(values=prices)
+        price = Decimal(self.price.get())
+        self.price.set(next((p for p in prices if Decimal(p) == price), prices[0]))
         if self.map_seed.get() not in map(str, maps):
             self.map_seed.set(str(maps[0] if replay else 2))
         if replay and self.seed.get() not in map(str, seeds):
@@ -460,7 +486,7 @@ class Comparison:
             self.pair = [self.archive.fixed_policy(price), "adaptive"]
         if grid:
             self.pair_controls.pack_forget()
-            return REPLAY_POLICIES
+            return self.archive.policies
         self.pair_controls.pack(side="left")
         for side, selector in enumerate(self.policy_selectors):
             selector.config(values=[name for policy, name in self.policy_labels.items()
@@ -537,7 +563,7 @@ class Comparison:
             grid = replay and self.view.get() == GRID_VIEW
             if replay:
                 if self.archive is None:
-                    self.archive = ReplayArchive(ARCHIVE)
+                    raise ValueError(f"{self.archive_name.get()} archive unavailable. See README.md.")
                 policies = self.replay_policies(settings[2], grid)
                 names, self.runs = self.archive.runs(*settings, policies=policies)
             else:
@@ -549,7 +575,8 @@ class Comparison:
         if not self.panels or names != self.names or replay != self.replay_panels or grid != self.grid_view:
             self.build_panels(names, replay, grid)
         self.settings = settings
-        self.status.config(text=f"Map {settings[0]}   ·   Planner seed {settings[1]}   ·   Price {settings[2]:g}")
+        source = f"Replay · {self.archive_name.get()}" if replay else "Live · Development"
+        self.status.config(text=f"{source}   ·   Map {settings[0]}   ·   Planner seed {settings[1]}   ·   Price {settings[2]:g}")
         self.step_button.state(["!disabled"])
         self.play_button.state(["!disabled"])
         self.render()
@@ -599,14 +626,18 @@ class Comparison:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--held-out", action="store_true", help="open the archived held-out comparison")
+    parser.add_argument("--archive", choices=ARCHIVES, default=DEFAULT_ARCHIVE,
+                        help="held-out archive by map count (default: 100)")
     parser.add_argument("--seed", type=int, help="map seed")
     parser.add_argument("--planner-seed", type=int, default=0)
-    parser.add_argument("--price", type=Decimal, choices=[Decimal(p) for p in PRICES], default=Decimal("0.010"))
+    parser.add_argument("--price", type=Decimal, default=Decimal("0.010"))
     args = parser.parse_args()
-    seed = args.seed if args.seed is not None else (100000 if args.held_out else 2)
+    if not args.price.is_finite() or (not args.held_out and args.price not in map(Decimal, PRICES)):
+        parser.error("select a valid planning price")
+    seed = args.seed if args.seed is not None else 2
     root = tk.Tk()
-    Comparison(root, seed, args.planner_seed, next(p for p in PRICES if Decimal(p) == args.price),
-               mode=HELD_OUT if args.held_out else DEVELOPMENT)
+    Comparison(root, seed, args.planner_seed, str(args.price),
+               mode=HELD_OUT if args.held_out else DEVELOPMENT, archive=args.archive)
     root.mainloop()
 
 
