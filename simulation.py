@@ -60,15 +60,21 @@ class Mission:
             self.hazard_entries += 1
         return self.belief.observe(self._world.camera())
 
-    def drive(self, waypoint: Waypoint) -> None:
+    def drive_steps(self, waypoint: Waypoint):
+        """Yield each driven cell after its camera and belief updates."""
         for i, destination in enumerate(waypoint.route.path):
             if self.battery < 1:
                 break
             new = self.move(destination)
+            yield destination
             if not waypoint.sample and Feature.SAMPLE in new.values():
                 break
             if any(new.get(cell) == Feature.HAZARD for cell in waypoint.route.path[i + 1:]):
                 break
+
+    def drive(self, waypoint: Waypoint) -> None:
+        for _ in self.drive_steps(waypoint):
+            pass
 
     def fork(self, planner: Planner) -> "Mission":
         branch = copy(self)
@@ -84,6 +90,16 @@ class Mission:
         self.planning_battery += charge
         self.battery -= charge
 
+    def choose_waypoint(self, choices, *, batch_trace=None):
+        simulate = None
+        if self.planner.rollout_skip_reason(choices, self.battery) is None:
+            simulate = Rollouts(self.belief, self.collected, self.position, self.battery,
+                                self.planner.flat_belief, posterior_mean=self.planner.posterior_mean)
+        waypoint, record = self.planner.decide(choices, self.battery, simulate, batch_trace=batch_trace)
+        self.charge_planning(record["simulations_bought"] * self.planner.price)
+        record.update(position=self.position, waypoint=waypoint.cell)
+        return waypoint, record
+
     def run(self, *, on_decision=None) -> Result:
         records = []
         while self.battery >= 1:
@@ -92,13 +108,7 @@ class Mission:
                 break
             if on_decision is not None:
                 on_decision(self, choices, len(records))
-            simulate = None
-            if self.planner.rollout_skip_reason(choices, self.battery) is None:
-                simulate = Rollouts(self.belief, self.collected, self.position, self.battery,
-                                    self.planner.flat_belief, posterior_mean=self.planner.posterior_mean)
-            waypoint, record = self.planner.decide(choices, self.battery, simulate)
-            self.charge_planning(record["simulations_bought"] * self.planner.price)
-            record.update(position=self.position, waypoint=waypoint.cell)
+            waypoint, record = self.choose_waypoint(choices)
             records.append(record)
             self.drive(waypoint)
         reason = "battery exhausted" if self.battery < 1 else "no reachable candidates"

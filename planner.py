@@ -68,7 +68,7 @@ class Planner:
             return "unaffordable"
         return None
 
-    def decide(self, choices, battery, simulate):
+    def decide(self, choices, battery, simulate, *, batch_trace=None):
         choices = sorted(choices, key=lambda w: w.cell)
         battery = Decimal(str(battery))
         log = dict(candidate_count=len(choices), battery_before=float(battery),
@@ -88,6 +88,7 @@ class Planner:
         for j in range(BATCH):
             visit(j % len(choices))
         bought = BATCH
+        allocation = None  # The first batch visits every candidate.
         while True:
             order = sorted(range(len(choices)), key=lambda i: -stats[i].mean)
             best, second = order[:2]
@@ -98,16 +99,22 @@ class Planner:
                 log["first_batch_all_zero_variance"] = all(s.variance == 0 for s in stats)
             if bought == self.cap:
                 log["stop"] = "cap"
-                break
-            if battery < 1 + (bought + BATCH) * self.price:
+            elif battery < 1 + (bought + BATCH) * self.price:
                 log["stop"] = "unaffordable"
+            if "stop" in log and batch_trace is None:
                 break
             values = [batch_value(s, gap if i == best else stats[best].mean - s.mean)
                       for i, s in enumerate(stats)]
             i = max(range(len(values)), key=values.__getitem__)
+            if batch_trace is not None:
+                batch_trace.append(dict(bought=bought, allocation=allocation,
+                                        next_candidate=choices[i].cell, max_voi=values[i]))
+            if "stop" in log:
+                break
             if self.policy == "adaptive" and values[i] <= float(self.threshold * BATCH * self.price):
                 log["stop"] = "threshold"
                 break
+            allocation = choices[i].cell
             for _ in range(BATCH):
                 visit(i)
             bought += BATCH

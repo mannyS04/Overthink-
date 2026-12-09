@@ -4,6 +4,17 @@ Run a greedy or one-ply Monte Carlo rover on a freshly generated 25 × 25 map. T
 
 ## Run a mission
 
+For the side-by-side interactive demo, build the rollout library and launch the Tk window.
+
+```text
+python build_rollout.py
+python interactive_demo.py --seed 2 --planner-seed 0 --price 0.010
+```
+
+Choose a development map, planner seed, and price. Press Enter after typing a seed. Step advances each rover by one route decision or one driving move. Play advances both until you pause or both missions end. Reset restores the selected run and its initial camera readings.
+
+Bright cells show each rover’s camera memory. The white outline marks its current camera footprint. The solid line shows the driven route, and the dashed line shows the remaining planned path. The decision panel holds the terrain estimates and frontier candidates from the most recent decision. Each batch row shows cumulative rollouts bought and the largest estimated value of another batch, in mission points. Only Adaptive uses the displayed threshold to stop.
+
 Greedy uses Python 3.10 or newer and the standard library. The Monte Carlo policies and their tests also require a rollout library. Build it once with a C++17 compiler that targets the same architecture as Python. The build script uses `g++` by default and accepts a compiler path in `CXX`.
 
 ```text
