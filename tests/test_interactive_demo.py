@@ -4,7 +4,8 @@ import unittest
 from unittest.mock import patch
 
 from gridworld import START
-from interactive_demo import ARCHIVE, HELD_OUT, Comparison, FROZEN, POLICIES, ReplayArchive, new_runs
+from interactive_demo import ARCHIVE, GRID_VIEW, HELD_OUT, PAIR_VIEW
+from interactive_demo import Comparison, FROZEN, POLICIES, ReplayArchive, new_runs
 from planner import BATCH, Stats, batch_value
 from simulation import run_seed
 
@@ -83,6 +84,29 @@ class WindowSmokeTests(unittest.TestCase):
         app = Comparison(root, 100000, mode=HELD_OUT)
         root.update_idletasks()
         with patch("simulation.Rollouts", side_effect=AssertionError("Replay used new rollouts")):
+            self.assertEqual(app.pair, ["fixed-20", "adaptive"])
+            self.assertEqual(len(app.panels), 2)
+            app.play_button.invoke()
+            for side, policy in enumerate(("flat-belief", "posterior-mean")):
+                widget = app.policy_selectors[side]
+                widget.set(app.policy_labels[policy])
+                widget.event_generate("<<ComboboxSelected>>")
+            self.assertIsNone(app.timer)
+            self.assertTrue(all(r.decisions == 0 for r in app.runs))
+            self.assertNotIn(app.policy_selectors[1].get(), app.policy_selectors[0]["values"])
+            for price, budget in (("0", "Fixed-200"), ("0.010", "Fixed-20")):
+                app.price.set(price)
+                app.reset_button.invoke()
+                root.update_idletasks()
+                self.assertEqual(app.names, [f"Flat Belief ({budget})", f"Posterior Mean ({budget})"])
+                app.step_button.invoke()
+                self.assertTrue(all("Final batch" in p.batch.get("1.0", "end") for p in app.panels))
+                with patch.object(app, "render"):
+                    for _ in range(205):
+                        if not app.advance():
+                            break
+                self.assertTrue(all(r.finished for r in app.runs), app.status.cget("text"))
+            app.view.set(GRID_VIEW)
             for price, budget in (("0", "Fixed-200"), ("0.010", "Fixed-20")):
                 app.price.set(price)
                 app.reset_button.invoke()
@@ -109,6 +133,9 @@ class WindowSmokeTests(unittest.TestCase):
                     self.assertEqual(run.mission.moves, run.episode["driving_battery"])
                     self.assertEqual(float(run.mission.planning_battery), run.episode["planning_battery"])
                     self.assertEqual(float(run.mission.battery), run.episode["battery"])
+            app.view.set(PAIR_VIEW)
+            app.reset_button.invoke()
+            self.assertEqual([r.episode["policy"] for r in app.runs], ["flat-belief", "posterior-mean"])
         app.mode.set("Development")
         app.change_mode()
         self.assertEqual(len(app.panels), 2)

@@ -16,6 +16,7 @@ FROZEN = json.loads((Path(__file__).parent / "calibration/frozen_settings.json")
 PRICES = ("0", "0.005", "0.010", "0.025")
 POLICIES = ("fixed-200", "adaptive")
 REPLAY_POLICIES = ("greedy", "fixed-20", "fixed-60", "fixed-200", "adaptive", "flat-belief", "posterior-mean")
+PAIR_VIEW, GRID_VIEW = "Two rovers", "All seven"
 ARCHIVE = Path(__file__).parent / "results/week3"
 DEVELOPMENT, HELD_OUT = "Development", "Held-out replay"
 STOPS = {"cap": "Rollout cap reached", "threshold": "Batch VOI at or below threshold",
@@ -119,12 +120,26 @@ class ReplayArchive:
         self.map_seeds = self.summary["map_seeds"]
         self.planner_seeds = self.summary["frozen"]["planner_seeds"]
 
-    def runs(self, map_seed, planner_seed, price):
-        if map_seed not in self.map_seeds or planner_seed not in self.planner_seeds:
-            raise ValueError("Select a map and planner seed recorded in the archive.")
+    def price_label(self, price):
         label = next((p for p in self.summary["prices"] if Decimal(p) == price), None)
         if label is None:
             raise ValueError("Select a planning price recorded in the archive.")
+        return label
+
+    def fixed_policy(self, price):
+        return f"fixed-{self.summary['frozen']['fixed_budget_by_price'][self.price_label(price)]}"
+
+    def policy_names(self, price):
+        fixed = self.fixed_policy(price).title()
+        threshold = self.summary["frozen"]["adaptive_lambda"]
+        names = ("Greedy", "Fixed-20", "Fixed-60", "Fixed-200", f"Adaptive (λ = {threshold:g})",
+                 f"Flat Belief ({fixed})", f"Posterior Mean ({fixed})")
+        return dict(zip(REPLAY_POLICIES, names))
+
+    def runs(self, map_seed, planner_seed, price, policies=REPLAY_POLICIES):
+        if map_seed not in self.map_seeds or planner_seed not in self.planner_seeds:
+            raise ValueError("Select a map and planner seed recorded in the archive.")
+        label = self.price_label(price)
         path = self.directory / self.summary["block_directory"] / f"map-{map_seed}.json.gz"
         with gzip.open(path, "rt", encoding="utf8") as stream:
             episodes = [e for e in json.load(stream)["episodes"]
@@ -133,11 +148,10 @@ class ReplayArchive:
         if len(episodes) != len(REPLAY_POLICIES) or set(by_policy) != set(REPLAY_POLICIES):
             raise ValueError("The archive must contain one episode for each of the seven policies.")
         frozen = self.summary["frozen"]
-        fixed = f"fixed-{frozen['fixed_budget_by_price'][label]}"
-        names = ["Greedy", "Fixed-20", "Fixed-60", "Fixed-200", f"Adaptive (λ = {frozen['adaptive_lambda']:g})",
-                 f"Flat Belief ({fixed.title()})", f"Posterior Mean ({fixed.title()})"]
+        fixed = self.fixed_policy(price)
+        names = self.policy_names(price)
         runs = []
-        for policy in REPLAY_POLICIES:
+        for policy in policies:
             episode = by_policy[policy]
             if episode["map_seed"] != map_seed:
                 raise ValueError("The archived episode belongs to a different map.")
@@ -146,11 +160,21 @@ class ReplayArchive:
             planner = Planner(fixed if flat or posterior else policy, price, planner_seed,
                               frozen["adaptive_lambda"], flat_belief=flat, posterior_mean=posterior)
             runs.append(RoverRun(Mission(generate_map(map_seed), planner), episode))
-        return names, runs
+        return [names[policy] for policy in policies], runs
 
 
 def coord(cell):
     return f"({cell[0]},{cell[1]})"
+
+
+def archived_estimates(record):
+    lines = []
+    for key, title in (("first_batch", "First batch"), ("final_estimates", "Final batch")):
+        if record[key]:
+            lines.extend((title, "Cell   Visits / mean / var"))
+            lines.extend(f"{coord(s['cell'])}\n {s['visits']} / {s['mean']:.2f} / {s['variance']:.2f}"
+                         for s in record[key])
+    return lines
 
 
 def label(parent, text="", *, size=10, color=INK, bold=False, bg=PANEL, **kw):
@@ -159,10 +183,11 @@ def label(parent, text="", *, size=10, color=INK, bold=False, bg=PANEL, **kw):
 
 
 class RoverPanel(tk.Frame):
-    def __init__(self, parent, title, accent, *, select=None):
+    def __init__(self, parent, title, accent, *, select=None, archived=False):
         super().__init__(parent, bg=PANEL, padx=12, pady=10)
         self.accent = accent
         self.compact = select is not None
+        self.archived = archived
         self.run = None
         self.displayed_trace = None
         header = tk.Frame(self, bg=PANEL)
@@ -202,12 +227,15 @@ class RoverPanel(tk.Frame):
             label(line, kind.value).pack(side="left")
             self.rate_labels[kind] = label(line)
             self.rate_labels[kind].pack(side="right")
-        label(sidebar, "Batch trace", color=accent, bold=True).pack(fill="x", pady=(10, 0))
-        label(sidebar, "Bought     Next VOI", size=9, color=MUTED).pack(fill="x")
+        label(sidebar, "Saved estimates" if archived else "Batch trace",
+              color=accent, bold=True).pack(fill="x", pady=(10, 0))
+        if not archived:
+            label(sidebar, "Bought     Next VOI", size=9, color=MUTED).pack(fill="x")
         trace_area = tk.Frame(sidebar, bg=PANEL)
         trace_area.pack(fill="both", expand=True)
         self.batch = tk.Text(trace_area, bg=PANEL, fg=INK, relief="flat", highlightthickness=0,
-                             width=17, height=10, wrap="none", font=("Consolas", 9), state="disabled")
+                             width=26 if archived else 17, height=10, wrap="none",
+                             font=("Consolas", 9), state="disabled")
         scroll = ttk.Scrollbar(trace_area, orient="vertical", command=self.batch.yview)
         scroll.pack(side="right", fill="y")
         self.batch.configure(yscrollcommand=scroll.set)
@@ -245,14 +273,19 @@ class RoverPanel(tk.Frame):
         self.reason.config(text=f"{run.record['simulations_bought']} rollouts   ·   {STOPS[run.record['stop']]}"
                            if run.record else "0 rollouts")
         if run.trace is not self.displayed_trace:
+            if self.archived:
+                lines = archived_estimates(run.record) if run.record else []
+            else:
+                lines = [f"{b['bought']:>3}     {b['max_voi']:.4g}" for b in run.trace]
             self.batch.config(state="normal")
             self.batch.delete("1.0", "end")
-            self.batch.insert("end", "\n".join(f"{b['bought']:>3}     {b['max_voi']:.4g}" for b in run.trace) or "—")
-            self.batch.see("end")
+            self.batch.insert("end", "\n".join(lines) or "—")
+            self.batch.see("1.0" if self.archived else "end")
             self.batch.config(state="disabled")
             self.displayed_trace = run.trace
         threshold = m.planner.threshold * BATCH * m.planner.price
-        self.value.config(text=f"Adaptive threshold   {m.planner.threshold:g} × {BATCH} × {m.planner.price:g} = {threshold:g} points")
+        self.value.config(text=f"Adaptive threshold   {m.planner.threshold:g} × {BATCH} × {m.planner.price:g} = {threshold:g} points"
+                          if not self.archived or run.episode["policy"] == "adaptive" else "")
         self.draw_map()
 
     def draw_map(self):
@@ -328,6 +361,9 @@ class Comparison:
         self.runs = []
         self.panels = []
         self.selected = 0
+        self.pair = None
+        self.grid_view = False
+        self.replay_panels = False
         self.mode = tk.StringVar(root, mode)
         self.map_seed = tk.StringVar(root, str(map_seed))
         self.seed = tk.StringVar(root, str(planner_seed))
@@ -362,6 +398,20 @@ class Comparison:
         self.step_button.pack(side="right", padx=5)
         self.play_button = ttk.Button(controls, text="Play", command=self.toggle)
         self.play_button.pack(side="right")
+        self.replay_controls = tk.Frame(root, bg=BG, padx=16)
+        self.view = tk.StringVar(root, PAIR_VIEW)
+        view_selector = ttk.Combobox(self.replay_controls, textvariable=self.view,
+                                     values=(PAIR_VIEW, GRID_VIEW), state="readonly", width=12)
+        view_selector.pack(side="left", padx=(0, 12))
+        view_selector.bind("<<ComboboxSelected>>", lambda event: self.reset())
+        self.pair_controls = tk.Frame(self.replay_controls, bg=BG)
+        self.policy_selectors = []
+        for index, name in enumerate(("Left rover", "Right rover")):
+            label(self.pair_controls, name, bg=BG, color=MUTED).pack(side="left", padx=(0, 4))
+            selector = ttk.Combobox(self.pair_controls, state="readonly", width=28)
+            selector.pack(side="left", padx=(0, 12))
+            selector.bind("<<ComboboxSelected>>", lambda event, side=index: self.change_policy(side))
+            self.policy_selectors.append(selector)
         self.area = area = tk.Frame(root, bg=BG, padx=10, pady=12)
         area.pack(fill="both", expand=True)
         label(root, "● Rover     ━ Driven route     ··· Planned route     □ Waypoint     ○ Frontier     ◆ Sample     ◇ Collected     × Hazard"
@@ -379,6 +429,10 @@ class Comparison:
     def change_mode(self, event=None):
         self.pause()
         replay = self.mode.get() == HELD_OUT
+        if replay:
+            self.replay_controls.pack(fill="x", before=self.area, pady=(8, 0))
+        else:
+            self.replay_controls.pack_forget()
         if replay and self.archive is None:
             try:
                 self.archive = ReplayArchive(ARCHIVE)
@@ -395,24 +449,46 @@ class Comparison:
             self.seed.set(str(seeds[0]))
         self.reset()
 
-    def build_panels(self, names, replay):
+    def change_policy(self, side):
+        selected = self.policy_selectors[side].get()
+        self.pair[side] = next(policy for policy, name in self.policy_labels.items() if name == selected)
+        self.reset()
+
+    def replay_policies(self, price, grid):
+        self.policy_labels = self.archive.policy_names(price)
+        if self.pair is None:
+            self.pair = [self.archive.fixed_policy(price), "adaptive"]
+        if grid:
+            self.pair_controls.pack_forget()
+            return REPLAY_POLICIES
+        self.pair_controls.pack(side="left")
+        for side, selector in enumerate(self.policy_selectors):
+            selector.config(values=[name for policy, name in self.policy_labels.items()
+                                    if policy != self.pair[1 - side]])
+            selector.set(self.policy_labels[self.pair[side]])
+        return self.pair
+
+    def build_panels(self, names, replay, grid):
         for widget in self.area.winfo_children():
             widget.destroy()
         for col in range(4):
-            visible = replay or col < 2
+            visible = grid or col < 2
             self.area.columnconfigure(col, weight=int(visible), uniform="policy" if visible else "")
         for row in range(2):
-            visible = replay or row == 0
+            visible = grid or row == 0
             self.area.rowconfigure(row, weight=int(visible), uniform="row" if visible else "")
         self.panels = []
         self.names = names
+        self.grid_view = grid
+        self.replay_panels = replay
         self.selected = 0
         for index, name in enumerate(names):
-            select = (lambda i=index: self.inspect(i)) if replay else None
-            panel = RoverPanel(self.area, name, ACCENTS[index % len(ACCENTS)], select=select)
+            select = (lambda i=index: self.inspect(i)) if grid else None
+            panel = RoverPanel(self.area, name, ACCENTS[index % len(ACCENTS)], select=select,
+                               archived=replay)
             panel.grid(row=index // 4, column=index % 4, padx=4, pady=4, sticky="nsew")
             self.panels.append(panel)
-        if replay:
+        if grid:
             frame = tk.Frame(self.area, bg=PANEL, padx=8, pady=8)
             frame.grid(row=1, column=3, padx=4, pady=4, sticky="nsew")
             self.inspector_heading = label(frame, size=10, bold=True)
@@ -439,11 +515,7 @@ class Comparison:
             if run.episode["policy"] == "adaptive":
                 p = run.mission.planner
                 lines.append(f"Adaptive threshold  {p.threshold * BATCH * p.price:g} points")
-            for key, title in (("first_batch", "First batch"), ("final_estimates", "Final batch")):
-                if record[key]:
-                    lines.append(f"{title}  ·  Visits / mean / variance")
-                    lines.extend(f"{coord(s['cell'])}  {s['visits']} / {s['mean']:.2f} / {s['variance']:.2f}"
-                                 for s in record[key])
+            lines.extend(archived_estimates(record))
         view = self.inspector.yview()[0]
         self.inspector.config(state="normal")
         self.inspector.delete("1.0", "end")
@@ -462,18 +534,20 @@ class Comparison:
         try:
             settings = int(self.map_seed.get()), int(self.seed.get()), Decimal(self.price.get())
             replay = self.mode.get() == HELD_OUT
+            grid = replay and self.view.get() == GRID_VIEW
             if replay:
                 if self.archive is None:
                     self.archive = ReplayArchive(ARCHIVE)
-                names, self.runs = self.archive.runs(*settings)
+                policies = self.replay_policies(settings[2], grid)
+                names, self.runs = self.archive.runs(*settings, policies=policies)
             else:
                 names = ["Fixed-200", f"Adaptive   λ = {FROZEN['adaptive_lambda']:g}"]
                 self.runs = new_runs(*settings)
         except (OSError, ValueError, KeyError, EOFError, ArithmeticError) as exc:
             self.fail(f"Could not load run. {exc}")
             return
-        if not self.panels or names != self.names:
-            self.build_panels(names, replay)
+        if not self.panels or names != self.names or replay != self.replay_panels or grid != self.grid_view:
+            self.build_panels(names, replay, grid)
         self.settings = settings
         self.status.config(text=f"Map {settings[0]}   ·   Planner seed {settings[1]}   ·   Price {settings[2]:g}")
         self.step_button.state(["!disabled"])
@@ -483,7 +557,7 @@ class Comparison:
     def render(self):
         for panel, run in zip(self.panels, self.runs):
             panel.render(run)
-        if len(self.runs) == len(REPLAY_POLICIES):
+        if self.grid_view:
             self.inspect(self.selected)
 
     def advance(self):
@@ -524,7 +598,7 @@ class Comparison:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--held-out", action="store_true", help="open the archived seven-rover comparison")
+    parser.add_argument("--held-out", action="store_true", help="open the archived held-out comparison")
     parser.add_argument("--seed", type=int, help="map seed")
     parser.add_argument("--planner-seed", type=int, default=0)
     parser.add_argument("--price", type=Decimal, choices=[Decimal(p) for p in PRICES], default=Decimal("0.010"))

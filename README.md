@@ -15,13 +15,13 @@ python interactive_demo.py --seed 2 --planner-seed 0 --price 0.010
 
 Choose a development map, planner seed, and price. Press Enter after typing a seed. Step advances each rover by one route decision or one driving move. Play advances both until you pause or both missions end. Reset restores the selected run and its initial camera readings.
 
-Select **Held-out replay** in the same window to watch all seven archived Week 3 policies together. You can also open that mode directly.
+Select **Held-out replay** in the same window to compare any two archived Week 3 policies. You can also open that mode directly.
 
 ```powershell
 .\run_interactive_demo.cmd --held-out
 ```
 
-Pick a map, planner seed, and price. Click a map or **Inspect** to see that rover’s latest decision and saved first- and final-batch estimates. This mode reads the local Week 3 summary and compressed map logs from `results/week3/`. It reconstructs driving and camera observations from saved waypoints and charges. Replay requires the archive but does not need the rollout library.
+Use **Left rover** and **Right rover** to pick policies that share a map, planner seed, and price. Switch to **All seven** for the full grid, where clicking a map or **Inspect** shows that rover’s latest decision and saved estimates. Changing a selection restarts playback. This mode reads the local Week 3 summary and compressed map logs from `results/week3/` and reconstructs driving and camera observations from saved waypoints and charges. Replay requires the archive but does not need the rollout library.
 
 Bright cells show each rover’s camera memory. The white outline marks its current camera footprint. The solid line shows the driven route, and the dashed line shows the remaining planned path. The decision panel holds the terrain estimates and frontier candidates from the most recent decision. Each batch row shows cumulative rollouts bought and the largest estimated value of another batch, in mission points. Only Adaptive uses the displayed threshold to stop.
 
