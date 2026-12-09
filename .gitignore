@@ -3,5 +3,13 @@ __pycache__/
 /results/
 /build/
 /.presentation-build/
-/presentation
+/presentation/*
+!/presentation/when_does_planning_pay_off.pptx
+!/presentation/when_does_planning_pay_off.pdf
+!/presentation/archive/
+/presentation/archive/*
+!/presentation/archive/when_does_planning_pay_off_100_maps_full.pptx
+!/presentation/archive/when_does_planning_pay_off_100_maps_full.pdf
+!/presentation/archive/when_does_planning_pay_off_25_maps.pptx
+!/presentation/archive/when_does_planning_pay_off_25_maps.pdf
 AGENTS.md
