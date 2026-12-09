@@ -84,9 +84,19 @@ def sector(origin: Cell, cell: Cell) -> str:
 def candidates(position: Cell, battery: float, belief: Belief, collected: set[Cell]) -> list[Waypoint]:
     frontiers: dict[str, Waypoint] = {}
     samples = []
-    for cell, feature in belief.observed.items():
+    # Manhattan distance bounds path cost. Once a group's best routes are
+    # known, distant cells cannot displace them, even on a battery-limited map.
+    for cell in sorted(belief.observed, key=lambda p: (distance(position, p), p)):
+        lower = distance(position, cell), cell
+        if lower[0] > battery:
+            break
+        feature = belief.observed[cell]
         sample = feature == Feature.SAMPLE and cell not in collected
-        frontier = any(other not in belief.observed for other in neighbours(cell))
+        if sample and len(samples) == 4 and lower >= samples[-1].rank():
+            sample = False
+        direction = sector(position, cell)
+        frontier = ((direction not in frontiers or lower < frontiers[direction].rank())
+                    and any(other not in belief.observed for other in neighbours(cell)))
         if not (frontier or sample):
             continue
         route = astar(position, cell, belief.observed, battery)
@@ -94,13 +104,14 @@ def candidates(position: Cell, battery: float, belief: Belief, collected: set[Ce
             continue
         if sample:
             samples.append(Waypoint(cell, True, route))
+            samples.sort(key=Waypoint.rank)
+            del samples[4:]
         if frontier:
             waypoint = Waypoint(cell, False, route)
-            direction = sector(position, cell)
             if direction not in frontiers or waypoint.rank() < frontiers[direction].rank():
                 frontiers[direction] = waypoint
     unique = {wp.cell: wp for wp in frontiers.values()}
-    unique.update((wp.cell, wp) for wp in sorted(samples, key=Waypoint.rank)[:4])
+    unique.update((wp.cell, wp) for wp in samples)
     return sorted(unique.values(), key=lambda wp: wp.cell)
 
 

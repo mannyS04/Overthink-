@@ -1,9 +1,12 @@
-"""Drive the greedy rover on a freshly generated map."""
+"""Run a rover episode with a shared driving and planning battery."""
 from dataclasses import dataclass
+from decimal import Decimal
 
 from belief import Belief
-from gridworld import Cell, Environment, Feature, generate_map
-from navigation import Waypoint, candidates, greedy
+from gridworld import Cell, Environment, Feature, SIZE, generate_map
+from navigation import Waypoint, candidates
+from planner import Planner
+from rollout import Rollouts
 
 
 @dataclass(frozen=True)
@@ -16,14 +19,20 @@ class Result:
     observed: int
     decisions: int
     termination: str
+    driving_battery: int
+    planning_battery: float
+    fraction_observed: float
+    decision_log: list[dict]
 
 
 class Mission:
-    def __init__(self, world: Environment):
+    def __init__(self, world: Environment, planner: Planner | None = None):
         self._world = world
-        self.belief = Belief(world.terrain)
+        self.planner = planner or Planner()
+        self.belief = Belief(world.terrain, flat=self.planner.flat_belief)
         self.belief.observe(world.camera())
         self.battery = 100
+        self.planning_battery = Decimal(0)
         self.moves = 0
         self.hazard_entries = 0
         self.collected: set[Cell] = set()
@@ -52,6 +61,8 @@ class Mission:
 
     def drive(self, waypoint: Waypoint) -> None:
         for i, destination in enumerate(waypoint.route.path):
+            if self.battery < 1:
+                break
             new = self.move(destination)
             if not waypoint.sample and Feature.SAMPLE in new.values():
                 break
@@ -59,18 +70,28 @@ class Mission:
                 break
 
     def run(self) -> Result:
-        decisions = 0
+        records = []
         while self.battery >= 1:
             choices = candidates(self.position, self.battery, self.belief, self.collected)
-            waypoint = greedy(choices)
-            if waypoint is None:
+            if not choices:
                 break
-            decisions += 1
+            simulate = None
+            if self.planner.cap and len(choices) > 1 and self.battery >= 1 + 20 * self.planner.price:
+                simulate = Rollouts(self.belief, self.collected, self.position, self.battery,
+                                    self.planner.flat_belief)
+            waypoint, record = self.planner.decide(choices, self.battery, simulate)
+            charge = record["simulations_bought"] * self.planner.price
+            self.planning_battery += charge
+            self.battery -= charge
+            record.update(position=self.position, waypoint=waypoint.cell)
+            records.append(record)
             self.drive(waypoint)
         reason = "battery exhausted" if self.battery < 1 else "no reachable candidates"
+        observed = len(self.belief.observed)
         return Result(self.score, len(self.collected), self.hazard_entries, self.moves,
-                      self.battery, len(self.belief.observed), decisions, reason)
+                      float(self.battery), observed, len(records), reason, self.moves,
+                      float(self.planning_battery), observed / SIZE**2, records)
 
 
-def run_seed(seed: int) -> Result:
-    return Mission(generate_map(seed)).run()
+def run_seed(seed: int, **planner_settings) -> Result:
+    return Mission(generate_map(seed), Planner(**planner_settings)).run()

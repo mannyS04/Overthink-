@@ -4,7 +4,7 @@
 
 **When does spending more battery on planning improve a rover’s route enough to justify the moves it gives up?** Driving and Monte Carlo simulations draw from the same 100-unit battery. The outcome is final mission score. A simulation spends battery. Its effect on score depends on which samples the rover collects and which hazards it enters.
 
-At each route decision, compare greedy navigation (zero simulations), fixed budgets of 20, 60, and 200 simulations, and adaptive stopping based on the estimated value of information (VOI). All four planning policies use the same waypoint candidates, simulator, and batch allocation rule. A flat-belief comparison tests the contribution of learning separate sample rates for different terrain types.
+At each route decision, compare greedy navigation (zero simulations), fixed budgets of 20, 60, and 200 simulations, and adaptive stopping based on the estimated value of information (VOI). All Monte Carlo planners use the same rollout procedure, waypoint candidates, and batch allocation rule. A flat-belief comparison tests the contribution of learning separate sample rates for different terrain types.
 
 ## 2. Rover, map, and mission budget
 
@@ -45,13 +45,15 @@ Use A* with a routing weight of 1 for a normal step and 3 for entry onto a known
 
 Commit to the path to the chosen waypoint. After each move, charge the battery, apply the cell reward or penalty, reveal the camera footprint, and update the belief. Make another route decision on arrival, when a newly observed hazard lies on the remaining path, or when the rover sees a new sample while driving toward a frontier. End the mission when the battery falls below one unit or there are no reachable candidates. Use the same triggers for every policy and in simulated routes.
 
-## 4. Monte Carlo waypoint planner
+## 4. One-ply Monte Carlo rollout planning
 
-The planner estimates the value of the **next waypoint**. Each simulation begins with that choice. At later route decisions within the simulation, the rover follows the greedy policy. This design tests how much computation to spend on the current choice.
+The planner searches one decision deep. It compares candidates for the **next waypoint** and follows the greedy policy at every later decision in a rollout. This limits search cost and focuses the computation on the current choice.
 
 1. Copy the observed map, collection history, and belief at the decision point. For each terrain type, draw one sample rate from its Beta belief. Draw unseen hazards using the generator’s hazard rate. Draw samples only on the remaining safe cells using the sampled terrain rate. The flat-belief variant draws one rate for all safe cells.
 2. Drive toward the candidate in this imagined world. Give the simulated rover only the observations its camera would reveal. Count the mission points it earns over at most 20 driving steps, subject to its simulated battery and the usual termination rules.
 3. Record the return for that candidate. Keep its visit count $n_a$, mean return $\hat{\mu}_a$, and sample variance $s_a^2$ across batches at this decision. Charge the real battery once for each simulation. Simulated driving uses only simulated battery.
+
+The rollout horizon is 20 driving moves. Those moves cost one-fifth of the starting battery. The horizon gives the rover time to reach a nearby frontier and collect samples in the surrounding area. It also limits how far the estimate depends on uncertain predictions about unseen terrain contents. Keep 20 moves for the main experiment. Compare 10 and 40 moves on development maps only if rollout traces suggest that 20 moves consistently miss local rewards or rely too much on predictions about unseen cells.
 
 ### First batch and affordability
 
@@ -81,7 +83,7 @@ $$
 \Delta_a \Phi(-\Delta_a/\tau_a).
 $$
 
-Set $\mathrm{VOI}(a)=0$ when $s_a^2=0$. This calculation asks what one more batch on one candidate could change about the decision. [Hay et al., *Selecting Computations* (2012)](https://aima.cs.berkeley.edu/~russell/papers/uai12-meta.pdf)
+Set $\mathrm{VOI}(a)=0$ when $s_a^2=0$. Each waypoint is one option at the root. After the first batch, each additional batch updates the return estimate for one option. This follows the single-option focus of blinkered VOI. The formula above uses a normal approximation for the value of one additional batch. [Hay et al., *Selecting Computations* (2012)](https://aima.cs.berkeley.edu/~russell/papers/uai12-meta.pdf)
 
 Both fixed and adaptive planners allocate every additional batch to the candidate with the highest VOI. The fixed planner buys affordable batches until its cap. The adaptive planner buys an affordable batch only while
 
@@ -117,7 +119,7 @@ Save decision points from the greedy rover’s held-out trajectories. This gives
 | Stage | Deliverable and check |
 | --- | --- |
 | Week 1 · Simulator and belief | Implement generation, camera observations, belief updates, pathfinding, frontier sectors, and greedy navigation. Verify the 13-cell interior footprint and five-cell gain on a straight interior step. Verify hazard exclusion, sample collection once, and one belief update per safe cell. |
-| Week 2 · Planners and calibration | Implement the shared rollout and batch rules. Test duplicate candidates, two visits per candidate, zero variance, threshold equality, exact batch affordability, and the one-move reserve. Check that a simulated rover cannot inspect unseen cells. Tune and freeze the development choices. |
+| Week 2 · Planners and calibration | Implement the common rollout procedure and batch rules. Test duplicate candidates, two visits per candidate, zero variance, threshold equality, exact batch affordability, and the one-move reserve. Check that a simulated rover cannot inspect unseen cells. Tune and freeze the development choices. |
 | Week 3 · Evaluation and replay | Run paired held-out missions. Verify the battery ledger and that fixed and adaptive planners given the same seed make identical allocations until one stops. Reproduce the saved 20-simulation choice from the 200-simulation trace. Generate the score, resource, and decision plots. |
 | Weeks 3–4 · Interactive demo | Show Fixed-200 and adaptive stopping side by side on the same map. Display the safe-cell sample belief by terrain, battery spent driving and planning, and estimated batch VOI against its price at each decision. |
 

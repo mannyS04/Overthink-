@@ -1,0 +1,36 @@
+{
+  "adaptive_lambda": 4.0,
+  "fixed_budget_by_price": {
+    "0": 200,
+    "0.005": 20,
+    "0.01": 20,
+    "0.025": 20
+  },
+  "horizon": 20,
+  "batch_size": 20,
+  "cap": 200,
+  "development_map_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "planner_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 /results/
+/build/
 /.presentation-build/
 /presentation
 AGENTS.md
