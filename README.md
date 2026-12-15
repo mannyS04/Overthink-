@@ -2,6 +2,13 @@
 
 Run a greedy or one-ply Monte Carlo rover on a freshly generated 25 × 25 map. The map seed determines the terrain and hidden features. The planner seed controls the rollouts.
 
+## Branches
+
+- `main`: final version used in the report
+- `demo`: first rover demo
+- `table-rover`: Maanveer's think-or-act experiment
+- `updated-plan`: where the final version was built
+
 ## Run a mission
 
 On Windows, double-click `run_interactive_demo.cmd` to open the side-by-side demo. The launcher builds the rollout library if it is missing.
