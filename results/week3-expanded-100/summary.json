@@ -1,0 +1,2121 @@
+{
+  "map_seeds": [
+    100000,
+    100001,
+    100002,
+    100003,
+    100004,
+    100005,
+    100006,
+    100007,
+    100008,
+    100009,
+    100010,
+    100011,
+    100012,
+    100013,
+    100014,
+    100015,
+    100016,
+    100017,
+    100018,
+    100019,
+    100020,
+    100021,
+    100022,
+    100023,
+    100024,
+    100025,
+    100026,
+    100027,
+    100028,
+    100029,
+    100030,
+    100031,
+    100032,
+    100033,
+    100034,
+    100035,
+    100036,
+    100037,
+    100038,
+    100039,
+    100040,
+    100041,
+    100042,
+    100043,
+    100044,
+    100045,
+    100046,
+    100047,
+    100048,
+    100049,
+    100050,
+    100051,
+    100052,
+    100053,
+    100054,
+    100055,
+    100056,
+    100057,
+    100058,
+    100059,
+    100060,
+    100061,
+    100062,
+    100063,
+    100064,
+    100065,
+    100066,
+    100067,
+    100068,
+    100069,
+    100070,
+    100071,
+    100072,
+    100073,
+    100074,
+    100075,
+    100076,
+    100077,
+    100078,
+    100079,
+    100080,
+    100081,
+    100082,
+    100083,
+    100084,
+    100085,
+    100086,
+    100087,
+    100088,
+    100089,
+    100090,
+    100091,
+    100092,
+    100093,
+    100094,
+    100095,
+    100096,
+    100097,
+    100098,
+    100099
+  ],
+  "frozen": {
+    "adaptive_lambda": 16.0,
+    "fixed_budget_by_price": {
+      "0": 200,
+      "0.005": 20,
+      "0.01": 20,
+      "0.025": 20
+    },
+    "horizon": 20,
+    "batch_size": 20,
+    "cap": 200,
+    "development_map_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "planner_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "prices": [
+    "0",
+    "0.005",
+    "0.01",
+    "0.025"
+  ],
+  "python": "3.12.7",
+  "source_hashes": {
+    "evaluate.py": "29ac3e88dbd19fe4e53ca08ea84dc56e1b77a39741102c1c8ad29649642cf5e2",
+    "evaluation_report.py": "653915c7eeaf9dfb362c4939294ed47570cb34498dfeaa0aa1a04b42589672bb",
+    "decision_audit.py": "7f7b3679cf857431012ac6c94472d2d34f44d9381e65106c15946dc931bca6bb",
+    "gridworld.py": "89cbc682623f96f0dbeded68161a6cc604fd78443ab90fc3e376944f3688cd0a",
+    "belief.py": "414f12a3233c16c6d4f1a4049cdc3fb017eb2155ee09cf0aefc1da6b6b2be472",
+    "navigation.py": "70f7facf2f1b2c2799ecfbc4b3583a57910557f2a8a227d5a74176b5404dbdf3",
+    "simulation.py": "ef05941b622e3dbd0d9cd67eeb9fbd3f49f77ff28ecc2aeb12c7345d452c4d8a",
+    "planner.py": "bc138bd759b4dbb1b670c245dcbe291e260e430997fd06c5fe50d3d412e3553c",
+    "rollout.py": "4a9b321ee2d26d438d505db01be0a5f922af44f22b5c3d46a4f509c5be9d3389",
+    "rollout.cpp": "99c88a797d727af89a7eedbbb4dd7fa36a8751464cab4ba8d9c3aca972232513"
+  },
+  "library_hash": "b3c20bf09c644967973e9aec98053603002d50dd43ecbd28660d012a4c11ce81",
+  "fresh_map_seeds": [
+    100025,
+    100026,
+    100027,
+    100028,
+    100029,
+    100030,
+    100031,
+    100032,
+    100033,
+    100034,
+    100035,
+    100036,
+    100037,
+    100038,
+    100039,
+    100040,
+    100041,
+    100042,
+    100043,
+    100044,
+    100045,
+    100046,
+    100047,
+    100048,
+    100049,
+    100050,
+    100051,
+    100052,
+    100053,
+    100054,
+    100055,
+    100056,
+    100057,
+    100058,
+    100059,
+    100060,
+    100061,
+    100062,
+    100063,
+    100064,
+    100065,
+    100066,
+    100067,
+    100068,
+    100069,
+    100070,
+    100071,
+    100072,
+    100073,
+    100074,
+    100075,
+    100076,
+    100077,
+    100078,
+    100079,
+    100080,
+    100081,
+    100082,
+    100083,
+    100084,
+    100085,
+    100086,
+    100087,
+    100088,
+    100089,
+    100090,
+    100091,
+    100092,
+    100093,
+    100094,
+    100095,
+    100096,
+    100097,
+    100098,
+    100099
+  ],
+  "initial_archive_comparison": {
+    "maps_compared": 25,
+    "mismatched_map_seeds": [],
+    "archive_run_id": "c1a0077b95577e14"
+  },
+  "run_id": "34818e50e8adae2f",
+  "workers": 12,
+  "block_directory": "runs/34818e50e8adae2f",
+  "episodes": 14000,
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 37915,
+  "policy_metrics": [
+    {
+      "price": "0",
+      "policy": "greedy",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 222.92,
+      "mean_driving_battery": 99.42,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.58,
+      "mean_samples": 22.36,
+      "mean_hazard_entries": 0.34,
+      "mean_fraction_observed": 0.38512,
+      "mean_decisions": 49.16,
+      "total_route_decisions": 24580,
+      "mean_planning_decisions_per_episode": 0.0,
+      "mean_candidate_count": 4.24613506916192,
+      "candidate_count_distribution": {
+        "1": 140,
+        "2": 2855,
+        "3": 5600,
+        "4": 8055,
+        "5": 2415,
+        "6": 2240,
+        "7": 2215,
+        "8": 1060
+      },
+      "simulations_per_decision": {
+        "0": 24580
+      },
+      "affordable_20_rate": 1,
+      "affordable_200_rate": 1,
+      "first_batches": 0,
+      "zero_variance_first_batches": 0,
+      "zero_variance_first_batch_rate": null,
+      "simulations_by_first_batch_gap_and_variance": [],
+      "score_ci95": [
+        193.3195,
+        253.26049999999998
+      ]
+    },
+    {
+      "price": "0",
+      "policy": "fixed-20",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 285.956,
+      "mean_driving_battery": 99.404,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.596,
+      "mean_samples": 28.75,
+      "mean_hazard_entries": 0.772,
+      "mean_fraction_observed": 0.3882048,
+      "mean_decisions": 45.188,
+      "total_route_decisions": 22594,
+      "mean_planning_decisions_per_episode": 16.462,
+      "mean_candidate_count": 4.853014074533061,
+      "candidate_count_distribution": {
+        "1": 115,
+        "2": 728,
+        "3": 2503,
+        "4": 8430,
+        "5": 3509,
+        "6": 3161,
+        "7": 2846,
+        "8": 1302
+      },
+      "simulations_per_decision": {
+        "0": 14363,
+        "20": 8231
+      },
+      "affordable_20_rate": 1,
+      "affordable_200_rate": 1,
+      "first_batches": 8231,
+      "zero_variance_first_batches": 160,
+      "zero_variance_first_batch_rate": 0.019438707325962822,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 8231,
+          "mean_first_batch_gap": 10.786527124517647,
+          "mean_first_batch_variance": 674.9258448027492
+        }
+      ],
+      "score_ci95": [
+        263.7478,
+        309.12859999999995
+      ]
+    },
+    {
+      "price": "0",
+      "policy": "fixed-60",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 294.216,
+      "mean_driving_battery": 99.342,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.658,
+      "mean_samples": 29.58,
+      "mean_hazard_entries": 0.792,
+      "mean_fraction_observed": 0.3921664,
+      "mean_decisions": 45.724,
+      "total_route_decisions": 22862,
+      "mean_planning_decisions_per_episode": 16.188,
+      "mean_candidate_count": 4.878663284052139,
+      "candidate_count_distribution": {
+        "1": 101,
+        "2": 752,
+        "3": 2484,
+        "4": 8354,
+        "5": 3633,
+        "6": 3222,
+        "7": 2962,
+        "8": 1354
+      },
+      "simulations_per_decision": {
+        "0": 14768,
+        "60": 8094
+      },
+      "affordable_20_rate": 1,
+      "affordable_200_rate": 1,
+      "first_batches": 8094,
+      "zero_variance_first_batches": 128,
+      "zero_variance_first_batch_rate": 0.015814183345688165,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 60,
+          "decisions": 8094,
+          "mean_first_batch_gap": 10.725068539894338,
+          "mean_first_batch_variance": 656.4252777875832
+        }
+      ],
+      "score_ci95": [
+        271.88599999999997,
+        316.8562
+      ]
+    },
+    {
+      "price": "0",
+      "policy": "fixed-200",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 303.516,
+      "mean_driving_battery": 99.356,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.644,
+      "mean_samples": 30.488,
+      "mean_hazard_entries": 0.682,
+      "mean_fraction_observed": 0.400128,
+      "mean_decisions": 46.4,
+      "total_route_decisions": 23200,
+      "mean_planning_decisions_per_episode": 15.95,
+      "mean_candidate_count": 4.902413793103448,
+      "candidate_count_distribution": {
+        "1": 104,
+        "2": 719,
+        "3": 2378,
+        "4": 8434,
+        "5": 3803,
+        "6": 3402,
+        "7": 2983,
+        "8": 1377
+      },
+      "simulations_per_decision": {
+        "0": 15225,
+        "200": 7975
+      },
+      "affordable_20_rate": 1,
+      "affordable_200_rate": 1,
+      "first_batches": 7975,
+      "zero_variance_first_batches": 135,
+      "zero_variance_first_batch_rate": 0.016927899686520375,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 200,
+          "decisions": 7975,
+          "mean_first_batch_gap": 10.569707717569786,
+          "mean_first_batch_variance": 642.8901947554361
+        }
+      ],
+      "score_ci95": [
+        282.1077,
+        325.30409999999995
+      ]
+    },
+    {
+      "price": "0",
+      "policy": "adaptive",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 303.396,
+      "mean_driving_battery": 99.366,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.634,
+      "mean_samples": 30.474,
+      "mean_hazard_entries": 0.672,
+      "mean_fraction_observed": 0.4002976,
+      "mean_decisions": 46.41,
+      "total_route_decisions": 23205,
+      "mean_planning_decisions_per_episode": 15.972,
+      "mean_candidate_count": 4.90282266752855,
+      "candidate_count_distribution": {
+        "1": 105,
+        "2": 707,
+        "3": 2381,
+        "4": 8455,
+        "5": 3798,
+        "6": 3393,
+        "7": 2988,
+        "8": 1378
+      },
+      "simulations_per_decision": {
+        "0": 15219,
+        "20": 131,
+        "40": 1,
+        "80": 1,
+        "100": 3,
+        "120": 3,
+        "140": 6,
+        "160": 11,
+        "180": 16,
+        "200": 7814
+      },
+      "affordable_20_rate": 1,
+      "affordable_200_rate": 1,
+      "first_batches": 7986,
+      "zero_variance_first_batches": 131,
+      "zero_variance_first_batch_rate": 0.016403706486351116,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 131,
+          "mean_first_batch_gap": 0.16793893129770993,
+          "mean_first_batch_variance": 0.0
+        },
+        {
+          "simulations": 40,
+          "decisions": 1,
+          "mean_first_batch_gap": 0.0,
+          "mean_first_batch_variance": 0.19047619047619047
+        },
+        {
+          "simulations": 80,
+          "decisions": 1,
+          "mean_first_batch_gap": 0.0,
+          "mean_first_batch_variance": 0.2222222222222222
+        },
+        {
+          "simulations": 100,
+          "decisions": 3,
+          "mean_first_batch_gap": 57.4,
+          "mean_first_batch_variance": 268.9259259259259
+        },
+        {
+          "simulations": 120,
+          "decisions": 3,
+          "mean_first_batch_gap": 27.8,
+          "mean_first_batch_variance": 333.5417989417989
+        },
+        {
+          "simulations": 140,
+          "decisions": 6,
+          "mean_first_batch_gap": 34.25238095238095,
+          "mean_first_batch_variance": 405.4227513227513
+        },
+        {
+          "simulations": 160,
+          "decisions": 11,
+          "mean_first_batch_gap": 32.63549783549784,
+          "mean_first_batch_variance": 169.01529581529581
+        },
+        {
+          "simulations": 180,
+          "decisions": 16,
+          "mean_first_batch_gap": 34.82142857142857,
+          "mean_first_batch_variance": 298.1859126984127
+        },
+        {
+          "simulations": 200,
+          "decisions": 7814,
+          "mean_first_batch_gap": 10.658930856704083,
+          "mean_first_batch_variance": 655.1922491580029
+        }
+      ],
+      "score_ci95": [
+        282.1389,
+        325.22459999999995
+      ]
+    },
+    {
+      "price": "0",
+      "policy": "flat-belief",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 248.932,
+      "mean_driving_battery": 99.45,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.55,
+      "mean_samples": 25.024,
+      "mean_hazard_entries": 0.654,
+      "mean_fraction_observed": 0.432752,
+      "mean_decisions": 46.364,
+      "total_route_decisions": 23182,
+      "mean_planning_decisions_per_episode": 21.292,
+      "mean_candidate_count": 4.7329824864118715,
+      "candidate_count_distribution": {
+        "1": 113,
+        "2": 647,
+        "3": 2392,
+        "4": 10497,
+        "5": 3053,
+        "6": 2667,
+        "7": 2622,
+        "8": 1191
+      },
+      "simulations_per_decision": {
+        "0": 12536,
+        "200": 10646
+      },
+      "affordable_20_rate": 1,
+      "affordable_200_rate": 1,
+      "first_batches": 10646,
+      "zero_variance_first_batches": 151,
+      "zero_variance_first_batch_rate": 0.01418373097877137,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 200,
+          "decisions": 10646,
+          "mean_first_batch_gap": 5.787368383385667,
+          "mean_first_batch_variance": 281.5182293670176
+        }
+      ],
+      "score_ci95": [
+        224.9232,
+        272.8923
+      ]
+    },
+    {
+      "price": "0",
+      "policy": "posterior-mean",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 305.052,
+      "mean_driving_battery": 99.442,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.558,
+      "mean_samples": 30.64,
+      "mean_hazard_entries": 0.674,
+      "mean_fraction_observed": 0.4053888,
+      "mean_decisions": 46.854,
+      "total_route_decisions": 23427,
+      "mean_planning_decisions_per_episode": 16.242,
+      "mean_candidate_count": 4.90865240961284,
+      "candidate_count_distribution": {
+        "1": 85,
+        "2": 754,
+        "3": 2394,
+        "4": 8453,
+        "5": 3885,
+        "6": 3398,
+        "7": 3069,
+        "8": 1389
+      },
+      "simulations_per_decision": {
+        "0": 15306,
+        "200": 8121
+      },
+      "affordable_20_rate": 1,
+      "affordable_200_rate": 1,
+      "first_batches": 8121,
+      "zero_variance_first_batches": 167,
+      "zero_variance_first_batch_rate": 0.02056396995443911,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 200,
+          "decisions": 8121,
+          "mean_first_batch_gap": 8.636534323124645,
+          "mean_first_batch_variance": 325.7373786948593
+        }
+      ],
+      "score_ci95": [
+        284.2957,
+        326.3447
+      ]
+    },
+    {
+      "price": "0.005",
+      "policy": "greedy",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 222.92,
+      "mean_driving_battery": 99.42,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.58,
+      "mean_samples": 22.36,
+      "mean_hazard_entries": 0.34,
+      "mean_fraction_observed": 0.38512,
+      "mean_decisions": 49.16,
+      "total_route_decisions": 24580,
+      "mean_planning_decisions_per_episode": 0.0,
+      "mean_candidate_count": 4.24613506916192,
+      "candidate_count_distribution": {
+        "1": 140,
+        "2": 2855,
+        "3": 5600,
+        "4": 8055,
+        "5": 2415,
+        "6": 2240,
+        "7": 2215,
+        "8": 1060
+      },
+      "simulations_per_decision": {
+        "0": 24580
+      },
+      "affordable_20_rate": 0.9987794955248169,
+      "affordable_200_rate": 0.9987794955248169,
+      "first_batches": 0,
+      "zero_variance_first_batches": 0,
+      "zero_variance_first_batch_rate": null,
+      "simulations_by_first_batch_gap_and_variance": [],
+      "score_ci95": [
+        193.3195,
+        253.26049999999998
+      ]
+    },
+    {
+      "price": "0.005",
+      "policy": "fixed-20",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 283.032,
+      "mean_driving_battery": 97.378,
+      "mean_planning_battery": 1.5904,
+      "mean_battery": 1.0316,
+      "mean_samples": 28.454,
+      "mean_hazard_entries": 0.754,
+      "mean_fraction_observed": 0.3819232,
+      "mean_decisions": 44.324,
+      "total_route_decisions": 22162,
+      "mean_planning_decisions_per_episode": 15.904,
+      "mean_candidate_count": 4.873296633877809,
+      "candidate_count_distribution": {
+        "1": 104,
+        "2": 678,
+        "3": 2412,
+        "4": 8233,
+        "5": 3472,
+        "6": 3122,
+        "7": 2846,
+        "8": 1295
+      },
+      "simulations_per_decision": {
+        "0": 14210,
+        "20": 7952
+      },
+      "affordable_20_rate": 0.9997743885930873,
+      "affordable_200_rate": 0.998601209277141,
+      "first_batches": 7952,
+      "zero_variance_first_batches": 136,
+      "zero_variance_first_batch_rate": 0.01710261569416499,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 7952,
+          "mean_first_batch_gap": 10.91731220657277,
+          "mean_first_batch_variance": 687.6490304924787
+        }
+      ],
+      "score_ci95": [
+        260.7837,
+        306.2325
+      ]
+    },
+    {
+      "price": "0.005",
+      "policy": "fixed-60",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 286.224,
+      "mean_driving_battery": 94.542,
+      "mean_planning_battery": 4.4622,
+      "mean_battery": 0.9958,
+      "mean_samples": 28.772,
+      "mean_hazard_entries": 0.748,
+      "mean_fraction_observed": 0.3746016,
+      "mean_decisions": 43.618,
+      "total_route_decisions": 21809,
+      "mean_planning_decisions_per_episode": 14.874,
+      "mean_candidate_count": 4.923563666376267,
+      "candidate_count_distribution": {
+        "1": 106,
+        "2": 658,
+        "3": 2239,
+        "4": 7849,
+        "5": 3518,
+        "6": 3159,
+        "7": 2941,
+        "8": 1339
+      },
+      "simulations_per_decision": {
+        "0": 14372,
+        "60": 7437
+      },
+      "affordable_20_rate": 0.9997248842221101,
+      "affordable_200_rate": 0.9983493053326609,
+      "first_batches": 7437,
+      "zero_variance_first_batches": 127,
+      "zero_variance_first_batch_rate": 0.017076778270808123,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 60,
+          "decisions": 7437,
+          "mean_first_batch_gap": 10.946549107743138,
+          "mean_first_batch_variance": 683.6094992647231
+        }
+      ],
+      "score_ci95": [
+        263.3751,
+        309.4124
+      ]
+    },
+    {
+      "price": "0.005",
+      "policy": "fixed-200",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 281,
+      "mean_driving_battery": 86.964,
+      "mean_planning_battery": 12.602,
+      "mean_battery": 0.434,
+      "mean_samples": 28.216,
+      "mean_hazard_entries": 0.58,
+      "mean_fraction_observed": 0.352256,
+      "mean_decisions": 40.768,
+      "total_route_decisions": 20384,
+      "mean_planning_decisions_per_episode": 12.602,
+      "mean_candidate_count": 5.018740188383045,
+      "candidate_count_distribution": {
+        "1": 86,
+        "2": 562,
+        "3": 1790,
+        "4": 7007,
+        "5": 3504,
+        "6": 3214,
+        "7": 2878,
+        "8": 1343
+      },
+      "simulations_per_decision": {
+        "0": 14083,
+        "200": 6301
+      },
+      "affordable_20_rate": 0.9982339089481946,
+      "affordable_200_rate": 0.9982339089481946,
+      "first_batches": 6301,
+      "zero_variance_first_batches": 116,
+      "zero_variance_first_batch_rate": 0.018409776225995874,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 200,
+          "decisions": 6301,
+          "mean_first_batch_gap": 11.349740404017503,
+          "mean_first_batch_variance": 729.9599846837111
+        }
+      ],
+      "score_ci95": [
+        257.5718,
+        304.74879999999996
+      ]
+    },
+    {
+      "price": "0.005",
+      "policy": "adaptive",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 288.308,
+      "mean_driving_battery": 96.376,
+      "mean_planning_battery": 2.5224,
+      "mean_battery": 1.1016,
+      "mean_samples": 28.972,
+      "mean_hazard_entries": 0.706,
+      "mean_fraction_observed": 0.3799936,
+      "mean_decisions": 44.172,
+      "total_route_decisions": 22086,
+      "mean_planning_decisions_per_episode": 15.252,
+      "mean_candidate_count": 4.909354342117179,
+      "candidate_count_distribution": {
+        "1": 93,
+        "2": 685,
+        "3": 2337,
+        "4": 7926,
+        "5": 3582,
+        "6": 3226,
+        "7": 2912,
+        "8": 1325
+      },
+      "simulations_per_decision": {
+        "0": 14460,
+        "20": 4626,
+        "40": 1537,
+        "60": 1059,
+        "80": 308,
+        "100": 77,
+        "120": 15,
+        "140": 4
+      },
+      "affordable_20_rate": 0.99977361224305,
+      "affordable_200_rate": 0.9986416734582994,
+      "first_batches": 7626,
+      "zero_variance_first_batches": 134,
+      "zero_variance_first_batch_rate": 0.017571466037241017,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 4626,
+          "mean_first_batch_gap": 13.948856360529511,
+          "mean_first_batch_variance": 455.9844337389084
+        },
+        {
+          "simulations": 40,
+          "decisions": 1537,
+          "mean_first_batch_gap": 5.8330452024661525,
+          "mean_first_batch_variance": 776.2573855480166
+        },
+        {
+          "simulations": 60,
+          "decisions": 1059,
+          "mean_first_batch_gap": 6.231359323710598,
+          "mean_first_batch_variance": 1116.1294797427943
+        },
+        {
+          "simulations": 80,
+          "decisions": 308,
+          "mean_first_batch_gap": 5.999814471243043,
+          "mean_first_batch_variance": 1414.0025716347145
+        },
+        {
+          "simulations": 100,
+          "decisions": 77,
+          "mean_first_batch_gap": 6.593444650587507,
+          "mean_first_batch_variance": 1779.9836734693877
+        },
+        {
+          "simulations": 120,
+          "decisions": 15,
+          "mean_first_batch_gap": 7.546666666666666,
+          "mean_first_batch_variance": 2093.0
+        },
+        {
+          "simulations": 140,
+          "decisions": 4,
+          "mean_first_batch_gap": 5.9,
+          "mean_first_batch_variance": 2726.5249999999996
+        }
+      ],
+      "score_ci95": [
+        266.5145,
+        311.2
+      ]
+    },
+    {
+      "price": "0.005",
+      "policy": "flat-belief",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 232.624,
+      "mean_driving_battery": 97.066,
+      "mean_planning_battery": 1.9668,
+      "mean_battery": 0.9672,
+      "mean_samples": 23.402,
+      "mean_hazard_entries": 0.698,
+      "mean_fraction_observed": 0.3921312,
+      "mean_decisions": 43.1,
+      "total_route_decisions": 21550,
+      "mean_planning_decisions_per_episode": 19.668,
+      "mean_candidate_count": 4.731925754060325,
+      "candidate_count_distribution": {
+        "1": 100,
+        "2": 658,
+        "3": 2574,
+        "4": 9256,
+        "5": 2831,
+        "6": 2436,
+        "7": 2520,
+        "8": 1175
+      },
+      "simulations_per_decision": {
+        "0": 11716,
+        "20": 9834
+      },
+      "affordable_20_rate": 0.9996751740139211,
+      "affordable_200_rate": 0.9985150812064966,
+      "first_batches": 9834,
+      "zero_variance_first_batches": 171,
+      "zero_variance_first_batch_rate": 0.017388651616839536,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 9834,
+          "mean_first_batch_gap": 6.110507762185614,
+          "mean_first_batch_variance": 263.9082929002392
+        }
+      ],
+      "score_ci95": [
+        207.4915,
+        257.4922
+      ]
+    },
+    {
+      "price": "0.005",
+      "policy": "posterior-mean",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 288.572,
+      "mean_driving_battery": 97.378,
+      "mean_planning_battery": 1.5732,
+      "mean_battery": 1.0488,
+      "mean_samples": 29.006,
+      "mean_hazard_entries": 0.744,
+      "mean_fraction_observed": 0.3854464,
+      "mean_decisions": 44.708,
+      "total_route_decisions": 22354,
+      "mean_planning_decisions_per_episode": 15.732,
+      "mean_candidate_count": 4.891876174286481,
+      "candidate_count_distribution": {
+        "1": 100,
+        "2": 704,
+        "3": 2331,
+        "4": 8238,
+        "5": 3582,
+        "6": 3138,
+        "7": 2926,
+        "8": 1335
+      },
+      "simulations_per_decision": {
+        "0": 14488,
+        "20": 7866
+      },
+      "affordable_20_rate": 0.9997315916614476,
+      "affordable_200_rate": 0.998568488861054,
+      "first_batches": 7866,
+      "zero_variance_first_batches": 152,
+      "zero_variance_first_batch_rate": 0.01932367149758454,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 7866,
+          "mean_first_batch_gap": 9.068473115155037,
+          "mean_first_batch_variance": 331.2989964847707
+        }
+      ],
+      "score_ci95": [
+        267.2517,
+        310.1164
+      ]
+    },
+    {
+      "price": "0.01",
+      "policy": "greedy",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 222.92,
+      "mean_driving_battery": 99.42,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.58,
+      "mean_samples": 22.36,
+      "mean_hazard_entries": 0.34,
+      "mean_fraction_observed": 0.38512,
+      "mean_decisions": 49.16,
+      "total_route_decisions": 24580,
+      "mean_planning_decisions_per_episode": 0.0,
+      "mean_candidate_count": 4.24613506916192,
+      "candidate_count_distribution": {
+        "1": 140,
+        "2": 2855,
+        "3": 5600,
+        "4": 8055,
+        "5": 2415,
+        "6": 2240,
+        "7": 2215,
+        "8": 1060
+      },
+      "simulations_per_decision": {
+        "0": 24580
+      },
+      "affordable_20_rate": 0.9987794955248169,
+      "affordable_200_rate": 0.9890154597233524,
+      "first_batches": 0,
+      "zero_variance_first_batches": 0,
+      "zero_variance_first_batch_rate": null,
+      "simulations_by_first_batch_gap_and_variance": [],
+      "score_ci95": [
+        193.3195,
+        253.26049999999998
+      ]
+    },
+    {
+      "price": "0.01",
+      "policy": "fixed-20",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 280.896,
+      "mean_driving_battery": 95.91,
+      "mean_planning_battery": 3.0932,
+      "mean_battery": 0.9968,
+      "mean_samples": 28.238,
+      "mean_hazard_entries": 0.742,
+      "mean_fraction_observed": 0.3759328,
+      "mean_decisions": 43.652,
+      "total_route_decisions": 21826,
+      "mean_planning_decisions_per_episode": 15.466,
+      "mean_candidate_count": 4.888481627416843,
+      "candidate_count_distribution": {
+        "1": 92,
+        "2": 663,
+        "3": 2348,
+        "4": 8037,
+        "5": 3454,
+        "6": 3100,
+        "7": 2840,
+        "8": 1292
+      },
+      "simulations_per_decision": {
+        "0": 14093,
+        "20": 7733
+      },
+      "affordable_20_rate": 0.9996792815907634,
+      "affordable_200_rate": 0.9884541372674791,
+      "first_batches": 7733,
+      "zero_variance_first_batches": 125,
+      "zero_variance_first_batch_rate": 0.016164489848700375,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 7733,
+          "mean_first_batch_gap": 11.060900408268829,
+          "mean_first_batch_variance": 699.1895564053459
+        }
+      ],
+      "score_ci95": [
+        258.4599,
+        304.1843
+      ]
+    },
+    {
+      "price": "0.01",
+      "policy": "fixed-60",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 279.34,
+      "mean_driving_battery": 90.7,
+      "mean_planning_battery": 8.3388,
+      "mean_battery": 0.9612,
+      "mean_samples": 28.076,
+      "mean_hazard_entries": 0.71,
+      "mean_fraction_observed": 0.3609536,
+      "mean_decisions": 41.928,
+      "total_route_decisions": 20964,
+      "mean_planning_decisions_per_episode": 13.898,
+      "mean_candidate_count": 4.964128983018508,
+      "candidate_count_distribution": {
+        "1": 87,
+        "2": 582,
+        "3": 2060,
+        "4": 7460,
+        "5": 3420,
+        "6": 3117,
+        "7": 2909,
+        "8": 1329
+      },
+      "simulations_per_decision": {
+        "0": 14015,
+        "60": 6949
+      },
+      "affordable_20_rate": 0.9994752909750048,
+      "affordable_200_rate": 0.9898874260637283,
+      "first_batches": 6949,
+      "zero_variance_first_batches": 116,
+      "zero_variance_first_batch_rate": 0.01669304935962009,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 60,
+          "decisions": 6949,
+          "mean_first_batch_gap": 11.126014705781579,
+          "mean_first_batch_variance": 707.9785644617131
+        }
+      ],
+      "score_ci95": [
+        255.9157,
+        303.0009
+      ]
+    },
+    {
+      "price": "0.01",
+      "policy": "fixed-200",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 263.288,
+      "mean_driving_battery": 78.684,
+      "mean_planning_battery": 21.008,
+      "mean_battery": 0.308,
+      "mean_samples": 26.438,
+      "mean_hazard_entries": 0.546,
+      "mean_fraction_observed": 0.3206176,
+      "mean_decisions": 36.994,
+      "total_route_decisions": 18497,
+      "mean_planning_decisions_per_episode": 10.59,
+      "mean_candidate_count": 5.1132616099908095,
+      "candidate_count_distribution": {
+        "1": 81,
+        "2": 409,
+        "3": 1396,
+        "4": 6162,
+        "5": 3260,
+        "6": 3095,
+        "7": 2777,
+        "8": 1317
+      },
+      "simulations_per_decision": {
+        "0": 13202,
+        "100": 86,
+        "200": 5209
+      },
+      "affordable_20_rate": 0.99783748716008,
+      "affordable_200_rate": 0.9890793101584041,
+      "first_batches": 5295,
+      "zero_variance_first_batches": 97,
+      "zero_variance_first_batch_rate": 0.018319169027384324,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 100,
+          "decisions": 86,
+          "mean_first_batch_gap": 0.06046511627906977,
+          "mean_first_batch_variance": 0.0082687338501292
+        },
+        {
+          "simulations": 200,
+          "decisions": 5209,
+          "mean_first_batch_gap": 11.968803078920184,
+          "mean_first_batch_variance": 807.2558157889124
+        }
+      ],
+      "score_ci95": [
+        238.93550000000002,
+        288.05379999999997
+      ]
+    },
+    {
+      "price": "0.01",
+      "policy": "adaptive",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 280.856,
+      "mean_driving_battery": 95.152,
+      "mean_planning_battery": 3.8564,
+      "mean_battery": 0.9916,
+      "mean_samples": 28.232,
+      "mean_hazard_entries": 0.732,
+      "mean_fraction_observed": 0.3728864,
+      "mean_decisions": 43.424,
+      "total_route_decisions": 21712,
+      "mean_planning_decisions_per_episode": 15.24,
+      "mean_candidate_count": 4.904799189388356,
+      "candidate_count_distribution": {
+        "1": 91,
+        "2": 690,
+        "3": 2348,
+        "4": 7795,
+        "5": 3459,
+        "6": 3117,
+        "7": 2895,
+        "8": 1317
+      },
+      "simulations_per_decision": {
+        "0": 14092,
+        "20": 6149,
+        "40": 1005,
+        "60": 388,
+        "80": 72,
+        "100": 6
+      },
+      "affordable_20_rate": 0.9995854826823877,
+      "affordable_200_rate": 0.988623802505527,
+      "first_batches": 7620,
+      "zero_variance_first_batches": 127,
+      "zero_variance_first_batch_rate": 0.016666666666666666,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 6149,
+          "mean_first_batch_gap": 12.322923588039867,
+          "mean_first_batch_variance": 531.0692565832101
+        },
+        {
+          "simulations": 40,
+          "decisions": 1005,
+          "mean_first_batch_gap": 4.650499881544658,
+          "mean_first_batch_variance": 1117.631133222775
+        },
+        {
+          "simulations": 60,
+          "decisions": 388,
+          "mean_first_batch_gap": 5.599214531173294,
+          "mean_first_batch_variance": 1664.354659630175
+        },
+        {
+          "simulations": 80,
+          "decisions": 72,
+          "mean_first_batch_gap": 5.2666666666666675,
+          "mean_first_batch_variance": 2254.2027777777776
+        },
+        {
+          "simulations": 100,
+          "decisions": 6,
+          "mean_first_batch_gap": 6.533333333333335,
+          "mean_first_batch_variance": 2303.4833333333336
+        }
+      ],
+      "score_ci95": [
+        257.9233,
+        304.1846
+      ]
+    },
+    {
+      "price": "0.01",
+      "policy": "flat-belief",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 230.024,
+      "mean_driving_battery": 95.234,
+      "mean_planning_battery": 3.8268,
+      "mean_battery": 0.9392,
+      "mean_samples": 23.136,
+      "mean_hazard_entries": 0.668,
+      "mean_fraction_observed": 0.3853088,
+      "mean_decisions": 42.306,
+      "total_route_decisions": 21153,
+      "mean_planning_decisions_per_episode": 19.134,
+      "mean_candidate_count": 4.74693896846783,
+      "candidate_count_distribution": {
+        "1": 95,
+        "2": 637,
+        "3": 2494,
+        "4": 9029,
+        "5": 2799,
+        "6": 2415,
+        "7": 2512,
+        "8": 1172
+      },
+      "simulations_per_decision": {
+        "0": 11586,
+        "20": 9567
+      },
+      "affordable_20_rate": 0.9996218030539403,
+      "affordable_200_rate": 0.987708599253061,
+      "first_batches": 9567,
+      "zero_variance_first_batches": 166,
+      "zero_variance_first_batch_rate": 0.017351311800982545,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 9567,
+          "mean_first_batch_gap": 6.1346284599341985,
+          "mean_first_batch_variance": 266.2022861323896
+        }
+      ],
+      "score_ci95": [
+        204.6589,
+        255.1121
+      ]
+    },
+    {
+      "price": "0.01",
+      "policy": "posterior-mean",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 286.156,
+      "mean_driving_battery": 95.878,
+      "mean_planning_battery": 3.0696,
+      "mean_battery": 1.0524,
+      "mean_samples": 28.76,
+      "mean_hazard_entries": 0.722,
+      "mean_fraction_observed": 0.3803232,
+      "mean_decisions": 44.086,
+      "total_route_decisions": 22043,
+      "mean_planning_decisions_per_episode": 15.348,
+      "mean_candidate_count": 4.904504831465771,
+      "candidate_count_distribution": {
+        "1": 101,
+        "2": 658,
+        "3": 2272,
+        "4": 8117,
+        "5": 3535,
+        "6": 3118,
+        "7": 2910,
+        "8": 1332
+      },
+      "simulations_per_decision": {
+        "0": 14369,
+        "20": 7674
+      },
+      "affordable_20_rate": 0.9995009753663294,
+      "affordable_200_rate": 0.9881141405434832,
+      "first_batches": 7674,
+      "zero_variance_first_batches": 121,
+      "zero_variance_first_batch_rate": 0.015767526713578315,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 7674,
+          "mean_first_batch_gap": 9.145113369820171,
+          "mean_first_batch_variance": 334.4046295262089
+        }
+      ],
+      "score_ci95": [
+        264.544,
+        307.8011
+      ]
+    },
+    {
+      "price": "0.025",
+      "policy": "greedy",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 222.92,
+      "mean_driving_battery": 99.42,
+      "mean_planning_battery": 0.0,
+      "mean_battery": 0.58,
+      "mean_samples": 22.36,
+      "mean_hazard_entries": 0.34,
+      "mean_fraction_observed": 0.38512,
+      "mean_decisions": 49.16,
+      "total_route_decisions": 24580,
+      "mean_planning_decisions_per_episode": 0.0,
+      "mean_candidate_count": 4.24613506916192,
+      "candidate_count_distribution": {
+        "1": 140,
+        "2": 2855,
+        "3": 5600,
+        "4": 8055,
+        "5": 2415,
+        "6": 2240,
+        "7": 2215,
+        "8": 1060
+      },
+      "simulations_per_decision": {
+        "0": 24580
+      },
+      "affordable_20_rate": 0.9987794955248169,
+      "affordable_200_rate": 0.959519934906428,
+      "first_batches": 0,
+      "zero_variance_first_batches": 0,
+      "zero_variance_first_batch_rate": null,
+      "simulations_by_first_batch_gap_and_variance": [],
+      "score_ci95": [
+        193.3195,
+        253.26049999999998
+      ]
+    },
+    {
+      "price": "0.025",
+      "policy": "fixed-20",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 274.988,
+      "mean_driving_battery": 92.028,
+      "mean_planning_battery": 7.233,
+      "mean_battery": 0.739,
+      "mean_samples": 27.638,
+      "mean_hazard_entries": 0.696,
+      "mean_fraction_observed": 0.3622336,
+      "mean_decisions": 42.038,
+      "total_route_decisions": 21019,
+      "mean_planning_decisions_per_episode": 14.466,
+      "mean_candidate_count": 4.924259003758504,
+      "candidate_count_distribution": {
+        "1": 90,
+        "2": 589,
+        "3": 2174,
+        "4": 7656,
+        "5": 3347,
+        "6": 3069,
+        "7": 2812,
+        "8": 1282
+      },
+      "simulations_per_decision": {
+        "0": 13786,
+        "20": 7233
+      },
+      "affordable_20_rate": 0.9990960559493791,
+      "affordable_200_rate": 0.9591797897140683,
+      "first_batches": 7233,
+      "zero_variance_first_batches": 116,
+      "zero_variance_first_batch_rate": 0.01603760541960459,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 7233,
+          "mean_first_batch_gap": 11.275956100676133,
+          "mean_first_batch_variance": 721.455081098756
+        }
+      ],
+      "score_ci95": [
+        252.19899999999998,
+        298.7124
+      ]
+    },
+    {
+      "price": "0.025",
+      "policy": "fixed-60",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 262.192,
+      "mean_driving_battery": 81.756,
+      "mean_planning_battery": 17.544,
+      "mean_battery": 0.7,
+      "mean_samples": 26.35,
+      "mean_hazard_entries": 0.654,
+      "mean_fraction_observed": 0.3291104,
+      "mean_decisions": 38.02,
+      "total_route_decisions": 19010,
+      "mean_planning_decisions_per_episode": 11.714,
+      "mean_candidate_count": 5.052340873224619,
+      "candidate_count_distribution": {
+        "1": 78,
+        "2": 452,
+        "3": 1661,
+        "4": 6523,
+        "5": 3202,
+        "6": 2983,
+        "7": 2808,
+        "8": 1303
+      },
+      "simulations_per_decision": {
+        "0": 13153,
+        "40": 27,
+        "60": 5830
+      },
+      "affordable_20_rate": 0.9993161493950552,
+      "affordable_200_rate": 0.9620725933719095,
+      "first_batches": 5857,
+      "zero_variance_first_batches": 76,
+      "zero_variance_first_batch_rate": 0.012975926242103466,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 40,
+          "decisions": 27,
+          "mean_first_batch_gap": 0.0,
+          "mean_first_batch_variance": 0.014109347442680775
+        },
+        {
+          "simulations": 60,
+          "decisions": 5830,
+          "mean_first_batch_gap": 11.68408069917504,
+          "mean_first_batch_variance": 778.8406403659234
+        }
+      ],
+      "score_ci95": [
+        237.9357,
+        287.0131
+      ]
+    },
+    {
+      "price": "0.025",
+      "policy": "fixed-200",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 224.78,
+      "mean_driving_battery": 63.28,
+      "mean_planning_battery": 36.422,
+      "mean_battery": 0.298,
+      "mean_samples": 22.568,
+      "mean_hazard_entries": 0.45,
+      "mean_fraction_observed": 0.26544,
+      "mean_decisions": 29.956,
+      "total_route_decisions": 14978,
+      "mean_planning_decisions_per_episode": 7.444,
+      "mean_candidate_count": 5.292428895713713,
+      "candidate_count_distribution": {
+        "1": 73,
+        "2": 191,
+        "3": 768,
+        "4": 4750,
+        "5": 2699,
+        "6": 2700,
+        "7": 2560,
+        "8": 1237
+      },
+      "simulations_per_decision": {
+        "0": 11256,
+        "40": 37,
+        "80": 41,
+        "120": 37,
+        "160": 54,
+        "200": 3553
+      },
+      "affordable_20_rate": 0.9977967685939377,
+      "affordable_200_rate": 0.9606756576311924,
+      "first_batches": 3722,
+      "zero_variance_first_batches": 39,
+      "zero_variance_first_batch_rate": 0.01047823750671682,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 40,
+          "decisions": 37,
+          "mean_first_batch_gap": 0.12972972972972974,
+          "mean_first_batch_variance": 0.019562419562419563
+        },
+        {
+          "simulations": 80,
+          "decisions": 41,
+          "mean_first_batch_gap": 1.2752613240418118,
+          "mean_first_batch_variance": 14.97897793263647
+        },
+        {
+          "simulations": 120,
+          "decisions": 37,
+          "mean_first_batch_gap": 2.6836550836550837,
+          "mean_first_batch_variance": 25.945130845130844
+        },
+        {
+          "simulations": 160,
+          "decisions": 54,
+          "mean_first_batch_gap": 3.162962962962963,
+          "mean_first_batch_variance": 46.640388007054675
+        },
+        {
+          "simulations": 200,
+          "decisions": 3553,
+          "mean_first_batch_gap": 13.54210928390495,
+          "mean_first_batch_variance": 991.3010016127663
+        }
+      ],
+      "score_ci95": [
+        199.2397,
+        250.6934
+      ]
+    },
+    {
+      "price": "0.025",
+      "policy": "adaptive",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 274.62,
+      "mean_driving_battery": 91.924,
+      "mean_planning_battery": 7.352,
+      "mean_battery": 0.724,
+      "mean_samples": 27.604,
+      "mean_hazard_entries": 0.71,
+      "mean_fraction_observed": 0.3635968,
+      "mean_decisions": 42.032,
+      "total_route_decisions": 21016,
+      "mean_planning_decisions_per_episode": 14.49,
+      "mean_candidate_count": 4.929196802436239,
+      "candidate_count_distribution": {
+        "1": 89,
+        "2": 580,
+        "3": 2160,
+        "4": 7662,
+        "5": 3340,
+        "6": 3070,
+        "7": 2825,
+        "8": 1290
+      },
+      "simulations_per_decision": {
+        "0": 13771,
+        "20": 7149,
+        "40": 86,
+        "60": 9,
+        "80": 1
+      },
+      "affordable_20_rate": 0.99914350970689,
+      "affordable_200_rate": 0.9593167110772745,
+      "first_batches": 7245,
+      "zero_variance_first_batches": 119,
+      "zero_variance_first_batch_rate": 0.01642512077294686,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 7149,
+          "mean_first_batch_gap": 11.299486441660171,
+          "mean_first_batch_variance": 696.7792791532615
+        },
+        {
+          "simulations": 40,
+          "decisions": 86,
+          "mean_first_batch_gap": 2.1961240310077526,
+          "mean_first_batch_variance": 2217.0337947582134
+        },
+        {
+          "simulations": 60,
+          "decisions": 9,
+          "mean_first_batch_gap": 1.599999999999999,
+          "mean_first_batch_variance": 2801.133333333333
+        },
+        {
+          "simulations": 80,
+          "decisions": 1,
+          "mean_first_batch_gap": 1.6000000000000085,
+          "mean_first_batch_variance": 3611.0
+        }
+      ],
+      "score_ci95": [
+        251.6115,
+        298.4962
+      ]
+    },
+    {
+      "price": "0.025",
+      "policy": "flat-belief",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 223.508,
+      "mean_driving_battery": 90.348,
+      "mean_planning_battery": 8.911,
+      "mean_battery": 0.741,
+      "mean_samples": 22.478,
+      "mean_hazard_entries": 0.636,
+      "mean_fraction_observed": 0.36904,
+      "mean_decisions": 40.274,
+      "total_route_decisions": 20137,
+      "mean_planning_decisions_per_episode": 17.822,
+      "mean_candidate_count": 4.788945721805631,
+      "candidate_count_distribution": {
+        "1": 68,
+        "2": 598,
+        "3": 2253,
+        "4": 8517,
+        "5": 2671,
+        "6": 2385,
+        "7": 2481,
+        "8": 1164
+      },
+      "simulations_per_decision": {
+        "0": 11226,
+        "20": 8911
+      },
+      "affordable_20_rate": 0.9991061230570591,
+      "affordable_200_rate": 0.9576401648706362,
+      "first_batches": 8911,
+      "zero_variance_first_batches": 141,
+      "zero_variance_first_batch_rate": 0.01582313993940074,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 8911,
+          "mean_first_batch_gap": 6.172457796944387,
+          "mean_first_batch_variance": 271.87755672051486
+        }
+      ],
+      "score_ci95": [
+        197.97969999999998,
+        248.8802
+      ]
+    },
+    {
+      "price": "0.025",
+      "policy": "posterior-mean",
+      "episodes": 500,
+      "maps": 100,
+      "planner_seeds_per_map": 5,
+      "mean_score": 278.968,
+      "mean_driving_battery": 91.99,
+      "mean_planning_battery": 7.2,
+      "mean_battery": 0.81,
+      "mean_samples": 28.038,
+      "mean_hazard_entries": 0.706,
+      "mean_fraction_observed": 0.3666336,
+      "mean_decisions": 42.408,
+      "total_route_decisions": 21204,
+      "mean_planning_decisions_per_episode": 14.4,
+      "mean_candidate_count": 4.93859649122807,
+      "candidate_count_distribution": {
+        "1": 103,
+        "2": 572,
+        "3": 2089,
+        "4": 7752,
+        "5": 3444,
+        "6": 3049,
+        "7": 2878,
+        "8": 1317
+      },
+      "simulations_per_decision": {
+        "0": 14004,
+        "20": 7200
+      },
+      "affordable_20_rate": 0.9991982644784003,
+      "affordable_200_rate": 0.9596302584418034,
+      "first_batches": 7200,
+      "zero_variance_first_batches": 118,
+      "zero_variance_first_batch_rate": 0.01638888888888889,
+      "simulations_by_first_batch_gap_and_variance": [
+        {
+          "simulations": 20,
+          "decisions": 7200,
+          "mean_first_batch_gap": 9.28099074074074,
+          "mean_first_batch_variance": 341.7051560846561
+        }
+      ],
+      "score_ci95": [
+        256.90790000000004,
+        301.236
+      ]
+    }
+  ],
+  "paired_score_differences": [
+    {
+      "price": "0",
+      "policy": "adaptive",
+      "comparator": "fixed-200",
+      "mean_difference": -0.12,
+      "ci95_lower": -0.792,
+      "ci95_upper": 0.36
+    },
+    {
+      "price": "0",
+      "policy": "fixed-200",
+      "comparator": "flat-belief",
+      "mean_difference": 54.584,
+      "ci95_lower": 42.0239,
+      "ci95_upper": 67.8646
+    },
+    {
+      "price": "0",
+      "policy": "fixed-200",
+      "comparator": "posterior-mean",
+      "mean_difference": -1.536,
+      "ci95_lower": -6.0364,
+      "ci95_upper": 2.88
+    },
+    {
+      "price": "0.005",
+      "policy": "adaptive",
+      "comparator": "fixed-20",
+      "mean_difference": 5.276,
+      "ci95_lower": 0.24760000000000015,
+      "ci95_upper": 10.064099999999998
+    },
+    {
+      "price": "0.005",
+      "policy": "fixed-20",
+      "comparator": "flat-belief",
+      "mean_difference": 50.408,
+      "ci95_lower": 38.0479,
+      "ci95_upper": 63.4682
+    },
+    {
+      "price": "0.005",
+      "policy": "fixed-20",
+      "comparator": "posterior-mean",
+      "mean_difference": -5.54,
+      "ci95_lower": -10.892199999999999,
+      "ci95_upper": 0.012499999999992809
+    },
+    {
+      "price": "0.01",
+      "policy": "adaptive",
+      "comparator": "fixed-20",
+      "mean_difference": -0.039999999999999925,
+      "ci95_lower": -5.1041,
+      "ci95_upper": 4.784299999999996
+    },
+    {
+      "price": "0.01",
+      "policy": "fixed-20",
+      "comparator": "flat-belief",
+      "mean_difference": 50.872,
+      "ci95_lower": 38.3799,
+      "ci95_upper": 63.944799999999994
+    },
+    {
+      "price": "0.01",
+      "policy": "fixed-20",
+      "comparator": "posterior-mean",
+      "mean_difference": -5.26,
+      "ci95_lower": -10.664,
+      "ci95_upper": 0.31999999999999995
+    },
+    {
+      "price": "0.025",
+      "policy": "adaptive",
+      "comparator": "fixed-20",
+      "mean_difference": -0.36799999999999994,
+      "ci95_lower": -2.456,
+      "ci95_upper": 1.556
+    },
+    {
+      "price": "0.025",
+      "policy": "fixed-20",
+      "comparator": "flat-belief",
+      "mean_difference": 51.48,
+      "ci95_lower": 38.9791,
+      "ci95_upper": 64.62010000000001
+    },
+    {
+      "price": "0.025",
+      "policy": "fixed-20",
+      "comparator": "posterior-mean",
+      "mean_difference": -3.9799999999999995,
+      "ci95_lower": -9.4483,
+      "ci95_upper": 1.6761999999999972
+    }
+  ],
+  "decision_flip_audit": {
+    "0": {
+      "qualifying_decisions": 2671,
+      "replays": 13355,
+      "flip_rate": 0.34631224260576565,
+      "mean_score_difference": 1.0086110071134406,
+      "flipped": {
+        "replays": 4625,
+        "gains": 1203,
+        "ties": 2496,
+        "losses": 926,
+        "mean_score_difference": 2.9124324324324324,
+        "mean_adaptive_simulations": 200,
+        "adaptive_simulation_distribution": {
+          "200": 4625
+        }
+      },
+      "unchanged": {
+        "replays": 8730,
+        "gains": 0,
+        "ties": 8730,
+        "losses": 0,
+        "mean_score_difference": 0,
+        "mean_adaptive_simulations": 190.81786941580756,
+        "adaptive_simulation_distribution": {
+          "20": 338,
+          "80": 12,
+          "100": 38,
+          "120": 62,
+          "140": 73,
+          "160": 76,
+          "180": 85,
+          "200": 8046
+        }
+      }
+    },
+    "0.005": {
+      "qualifying_decisions": 2671,
+      "replays": 13355,
+      "flip_rate": 0.34631224260576565,
+      "mean_score_difference": 0.9991763384500187,
+      "flipped": {
+        "replays": 4625,
+        "gains": 1180,
+        "ties": 2540,
+        "losses": 905,
+        "mean_score_difference": 2.885189189189189,
+        "mean_adaptive_simulations": 34.92324324324324,
+        "adaptive_simulation_distribution": {
+          "20": 2634,
+          "40": 918,
+          "60": 763,
+          "80": 247,
+          "100": 51,
+          "120": 10,
+          "140": 2
+        }
+      },
+      "unchanged": {
+        "replays": 8730,
+        "gains": 0,
+        "ties": 8730,
+        "losses": 0,
+        "mean_score_difference": 0,
+        "mean_adaptive_simulations": 26.254295532646047,
+        "adaptive_simulation_distribution": {
+          "20": 6940,
+          "40": 1041,
+          "60": 602,
+          "80": 115,
+          "100": 24,
+          "120": 5,
+          "140": 2,
+          "160": 1
+        }
+      }
+    },
+    "0.01": {
+      "qualifying_decisions": 2643,
+      "replays": 13215,
+      "flip_rate": 0.34998108210367007,
+      "mean_score_difference": -0.2547105561861521,
+      "flipped": {
+        "replays": 4625,
+        "gains": 1076,
+        "ties": 2477,
+        "losses": 1072,
+        "mean_score_difference": 1.680864864864865,
+        "mean_adaptive_simulations": 25.876756756756755,
+        "adaptive_simulation_distribution": {
+          "20": 3626,
+          "40": 696,
+          "60": 250,
+          "80": 49,
+          "100": 4
+        }
+      },
+      "unchanged": {
+        "replays": 8590,
+        "gains": 57,
+        "ties": 7400,
+        "losses": 1133,
+        "mean_score_difference": -1.2968568102444704,
+        "mean_adaptive_simulations": 22.311990686845167,
+        "adaptive_simulation_distribution": {
+          "20": 7825,
+          "40": 556,
+          "60": 190,
+          "80": 19
+        }
+      }
+    },
+    "0.025": {
+      "qualifying_decisions": 2549,
+      "replays": 12745,
+      "flip_rate": 0.35606120047077283,
+      "mean_score_difference": -4.009729305610043,
+      "flipped": {
+        "replays": 4538,
+        "gains": 834,
+        "ties": 2181,
+        "losses": 1523,
+        "mean_score_difference": -1.762450418686646,
+        "mean_adaptive_simulations": 20.233583076245043,
+        "adaptive_simulation_distribution": {
+          "20": 4489,
+          "40": 46,
+          "60": 2,
+          "80": 1
+        }
+      },
+      "unchanged": {
+        "replays": 8207,
+        "gains": 58,
+        "ties": 5381,
+        "losses": 2768,
+        "mean_score_difference": -5.252345558669428,
+        "mean_adaptive_simulations": 20.095040818813207,
+        "adaptive_simulation_distribution": {
+          "20": 8170,
+          "40": 35,
+          "60": 2
+        }
+      }
+    }
+  },
+  "fresh_paired_score_differences": [
+    {
+      "price": "0",
+      "policy": "adaptive",
+      "comparator": "fixed-200",
+      "mean_difference": -0.208,
+      "ci95_lower": -1.072,
+      "ci95_upper": 0.45333333333333337
+    },
+    {
+      "price": "0",
+      "policy": "fixed-200",
+      "comparator": "flat-belief",
+      "mean_difference": 55.33866666666667,
+      "ci95_lower": 41.38666666666666,
+      "ci95_upper": 70.4644
+    },
+    {
+      "price": "0",
+      "policy": "fixed-200",
+      "comparator": "posterior-mean",
+      "mean_difference": 0.09599999999999988,
+      "ci95_lower": -5.434666666666667,
+      "ci95_upper": 5.354666666666667
+    },
+    {
+      "price": "0.005",
+      "policy": "adaptive",
+      "comparator": "fixed-20",
+      "mean_difference": 6.293333333333333,
+      "ci95_lower": 1.1144000000000005,
+      "ci95_upper": 11.413466666666665
+    },
+    {
+      "price": "0.005",
+      "policy": "fixed-20",
+      "comparator": "flat-belief",
+      "mean_difference": 51.898666666666664,
+      "ci95_lower": 39.14066666666667,
+      "ci95_upper": 65.24826666666667
+    },
+    {
+      "price": "0.005",
+      "policy": "fixed-20",
+      "comparator": "posterior-mean",
+      "mean_difference": -3.536,
+      "ci95_lower": -9.392133333333332,
+      "ci95_upper": 2.320266666666663
+    },
+    {
+      "price": "0.01",
+      "policy": "adaptive",
+      "comparator": "fixed-20",
+      "mean_difference": -0.928,
+      "ci95_lower": -6.682666666666666,
+      "ci95_upper": 4.314799999999998
+    },
+    {
+      "price": "0.01",
+      "policy": "fixed-20",
+      "comparator": "flat-belief",
+      "mean_difference": 51.792,
+      "ci95_lower": 38.91706666666666,
+      "ci95_upper": 65.24386666666665
+    },
+    {
+      "price": "0.01",
+      "policy": "fixed-20",
+      "comparator": "posterior-mean",
+      "mean_difference": -3.1519999999999997,
+      "ci95_lower": -9.024,
+      "ci95_upper": 2.714799999999999
+    },
+    {
+      "price": "0.025",
+      "policy": "adaptive",
+      "comparator": "fixed-20",
+      "mean_difference": -0.17599999999999993,
+      "ci95_lower": -2.6879999999999997,
+      "ci95_upper": 2.0961333333333316
+    },
+    {
+      "price": "0.025",
+      "policy": "fixed-20",
+      "comparator": "flat-belief",
+      "mean_difference": 52.458666666666666,
+      "ci95_lower": 39.74933333333333,
+      "ci95_upper": 65.85679999999999
+    },
+    {
+      "price": "0.025",
+      "policy": "fixed-20",
+      "comparator": "posterior-mean",
+      "mean_difference": -2.0159999999999996,
+      "ci95_lower": -7.936,
+      "ci95_upper": 3.9094666666666655
+    }
+  ]
+}

@@ -2,6 +2,18 @@
 
 Run a greedy or one-ply Monte Carlo rover on a freshly generated 25 × 25 map. The map seed determines the terrain and hidden features. The planner seed controls the rollouts.
 
+## Experimental results
+
+**[Read the 100-map results](results/week3-expanded-100/summary.md)** · [Charts](results/week3-expanded-100/plots/) · [14,000 episode records (CSV)](results/week3-expanded-100/episodes.csv) · [All results and replay logs](results/)
+
+The rover uses one battery for planning and driving. We tested four costs per simulated trip, called a rollout, on the same 100 maps.
+
+- **More planning helped when it was free.** Raising the cap from 20 to 200 rollouts gained 17.56 points per mission on average. At the highest cost, it lost 50.21 points.
+- **Adaptive planning preserved driving range.** At the highest cost, Adaptive stopped after one batch in 98.7% of planning decisions. It beat Fixed-200 by 49.84 points and finished 0.37 points behind Fixed-20.
+- **Terrain information helped at every cost.** Learning a separate sample rate for each terrain earned 50–55 more points per mission than pooling observations across terrains.
+
+![Mean mission scores for Greedy, three fixed rollout budgets and Adaptive across four rollout costs](results/week3-expanded-100/plots/mission_score.png)
+
 ## Branches
 
 - `main`: final version used in the report
